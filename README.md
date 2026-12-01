@@ -10,6 +10,7 @@ The device is a compact cable unit that patients can use at home. The app walks 
 - **Session:** a live screen showing pull length against the target range, the current load, and tempo cues for each rep.
 - **Pain check:** a quick 0 to 10 rating after every session.
 - **Form:** a camera form check. It tracks your pose with MediaPipe right in the browser, counts reps, flags form faults and gives short spoken cues. Nothing leaves your phone. You can also practise with a demo or check a recorded video, and sessions can be saved as videos.
+- **Ask Sam:** an AI physio guide that knows your plan and recent sessions. It runs Google's Gemma 4 model (E2B) on the phone itself with LiteRT-LM and WebGPU, so questions never leave the device. The model (about 2.3 GB) downloads once and is kept in the browser's storage. Red-flag symptoms like sharp pain, numbness or a pop always get a fixed "stop and contact your physio" answer, and without WebGPU, or while the model downloads, Sam uses built-in answers.
 - **Guide:** how to do each exercise and how to set up the device.
 - **Goals and Progress:** range of motion, strength and consistency over the weeks of a program.
 
@@ -19,7 +20,7 @@ Light and dark mode are both supported.
 
 There's no build step. Open `index.html` in a browser; on a desktop it shows inside a phone frame, and on a phone it fills the screen.
 
-The live version is at https://matteomusso.github.io/PortaRehab/. The camera only works over HTTPS, so use that link (or any HTTPS host) to try the form check with a real camera. The `mp/` folder holds the MediaPipe pose model and runtime so it loads without extra downloads.
+The live version is at https://matteomusso.github.io/PortaRehab/. The camera only works over HTTPS, so use that link (or any HTTPS host) to try the form check with a real camera. The on-device Ask Sam model needs a browser with WebGPU, such as recent Chrome or Edge on desktop or Android, or Safari on iOS 26. The `mp/` folder holds the MediaPipe pose model and runtime so it loads without extra downloads.
 
 The rules the form check uses for each exercise, with sources, are in [docs/form_rules.md](docs/form_rules.md).
 
