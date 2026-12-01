@@ -117,6 +117,8 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
 .empty{padding:28px 8px;text-align:center}
 .typing{display:inline-flex;gap:4px;padding:4px 0}.typing i{width:7px;height:7px;border-radius:50%;background:var(--ink2);opacity:.4}
 @media(prefers-reduced-motion:no-preference){.typing i{animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes bl{50%{opacity:1}}}
+.gem{margin:10px 0 2px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--sep);font-size:14px}.gem p{font-size:14px;color:var(--ink2)}.gem b{color:var(--ink);font-weight:600}.gem .r{display:flex;justify-content:flex-end;margin:2px -4px -10px}.gem .lnk{color:var(--pri);font-weight:600;min-height:44px;padding:0 6px}.gem[data-st=ready]{padding-block:8px}.gem .bar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin:10px 0 4px}.gem .bar i{display:block;height:100%;background:var(--pri);border-radius:3px;transition:width .3s}.gem .bar.busy i{width:35%}
+@media(prefers-reduced-motion:no-preference){.gem .bar.busy i{animation:gmb 1.2s ease-in-out infinite alternate}@keyframes gmb{to{transform:translateX(186%)}}}
 .composer{position:sticky;bottom:0;background:var(--bg);padding:8px 16px 6px;margin:0 -16px}
 .qs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 16px 8px;margin:0 -16px}.qs::-webkit-scrollbar{display:none}
 .qs button{flex:none;border:1px solid var(--sep);background:var(--bg);border-radius:99px;padding:0 14px;min-height:40px;font-size:14px;font-weight:500;color:var(--pri)}
@@ -667,46 +669,120 @@ function deviceSheet(){
  <button class="btn pri" data-x>Done</button><p class="fn">Sample device status.</p>`);
 }
 
-/* ---------- Ask Sam: AI physio guide chat ---------- */
-const CH={msgs:[],busy:false,ai:null,live:null,ctl:null};
-(window.claude&&claude.use?claude.use('sample'):Promise.resolve(null)).then(s=>{CH.ai=s;CH.live=!!s;if(!$('coach').hidden)coach()}).catch(()=>{CH.live=false});
-const RED=/chest pain|can.?t breathe|short(ness)? of breath|calf.*(pain|swell|hot|warm|red)|fever|numb|tingl|pop(ped)?|gave way|giving way|wound|incision.*(red|ooz|leak|open)|pus|severe|unbearable|10\/10|can.?t (walk|move|bear weight)/i;
-const ctxText=()=>{const d=D(),h=S.hist[S.j].slice(0,3);return `Patient: Chris. Program: ${d.prog}, week ${d.wk}, phase ${d.phase+1} of 5 (${d.phases[d.phase]}). Latest ${d.check.toLowerCase()} check-in: ${d.rom[7]} degrees, phase goal ${d.goal}. Average pain this week ${d.pain[7]}/10. Device: a portable motor-driven cable rehab unit with load in lb, modes Steady, Band (load rises with pull), Isokinetic (speed-capped) and Eccentric (heavier on return), a pull limit where the motor stops, and a Stop button that releases the cable. Current plan: ${d.ex.map(e=>`${e.n} ${e.sets}x${e.reps} at ${e.load} lb, ${MODE[e.mode]}, anchor ${e.anchor.toLowerCase()}, attachment ${e.att.toLowerCase()}`).join('; ')}. Recent sessions: ${h.map(x=>`${x[0]} pain ${x[3]}, felt ${x[4].toLowerCase()}`).join('; ')}.`};
-const SYS=`You are Sam, an AI physiotherapy guide inside a rehab app for a portable cable rehab unit. You are not a licensed physiotherapist and you never diagnose. Answer the patient's question using their context. Rules: plain text only, no markdown, no lists with symbols; at most 110 words; warm, practical, specific to their plan and device; suggest concrete settings changes in the app when useful (load, mode, pull limit, sets, reps). If they describe sharp or worsening pain, pain above 6/10, swelling with heat or redness, calf pain, fever, numbness, a pop or the joint giving way, tell them to stop and contact their physiotherapist, surgeon or clinic, or call 911 for chest pain or trouble breathing. Never tell them to ignore pain or push past it. If the question is unrelated to rehab, gently steer back.`;
-function offline(q){const d=D(),n=d.name,e0=d.ex[0];q=q.toLowerCase();
- if(/hurt|pain|sore|ache/.test(q))return `Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e0.n.toLowerCase()} hurts, try dropping it from ${e0.load} to ${Math.max(1,e0.load-2)} lb and switching to Isokinetic so the cable can't move too fast. Sharp, pinching or rising pain means stop and check with your physio.`;
- if(/swell|swollen|puff/.test(q))return `A little swelling after training is common. Ice for 15 minutes with the ${n} raised above heart level, and skip resisted work today. If it's hot, red, or much bigger than yesterday, contact your physio or clinic today.`;
- if(/strap|attach|anchor|set ?up|clip|cuff|put on/.test(q))return `For ${e0.n.toLowerCase()}, clip the unit ${e0.anchor.toLowerCase()} and use the ${e0.att.toLowerCase()}. Tap the exercise on Today to watch the demo. Set the pull limit just past your comfortable end range so the motor stops the cable there.`;
- if(/heav|light|load|weight|lb|easy|hard/.test(q))return `Your plan raises a load when three sessions in a row feel "too easy" with pain at 2 or lower, usually by 1 to 2 lb. If something feels too hard, rate it that way after the set and it drops by 2 lb next time. You can also change any load yourself in Plan.`;
- if(/mode|band|isokinetic|eccentric|steady/.test(q))return `Steady works like a weight stack. Band builds as you pull further, which is good for terminal knee extension. Isokinetic caps the speed, which is the safest choice when you're unsure. Eccentric is heavier on the way back, for controlled lowering, so save it for when the movement feels solid.`;
- if(/bend|range|straight|stiff|degree|rom/.test(q))return `Your last check-in was ${d.rom[7]} degrees, ${d.goal-d.rom[7]} from this phase's goal of ${d.goal}. Gentle range work twice a day helps most. Log a new measurement in Progress each week so the plan can track it.`;
- if(/run|jog|sport|soccer|jump|gym|swim/.test(q))return `Running and sport come in phase 4 and 5, from week ${d.weeks[3].split('–')[0]}. Before then, the plan builds strength first. Your physio or surgeon should clear you for running, so share your progress report with them when you're close.`;
- if(/motivat|tired|bored|skip|lazy|give up/.test(q))return `That's normal around week ${d.wk}. You've hit your weekly target 6 weeks in a row, and your load has tripled since you started. Try just the first exercise today; once you're clipped in, the rest usually follows.`;
- if(/ice|heat/.test(q))return `Ice for 15 to 20 minutes after sessions while there's swelling. Heat before a session can help stiffness, but never on a hot or swollen ${n}.`;
- return `I can help with your exercises, setup, loads, cable modes, soreness and swelling, and what's next in your recovery. Could you tell me a bit more about what you're feeling or which exercise you mean?`}
+/* ---------- Ask Sam: AI physio guide, running Google Gemma 4 on the phone ---------- */
+/* The model runs in the browser with LiteRT-LM (WebGPU). It is downloaded once, kept in the
+   phone's storage, and nothing the patient types leaves the device. Until it is ready, or where
+   WebGPU is missing, Sam answers from the built-in clinic notes below. */
+const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.0/+esm',
+ url:'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-gpu.litertlm',
+ file:'gemma-4-E2B-it-gpu.litertlm',size:2341e6,st:'check',got:0,tot:0,err:'',eng:null,ctl:null};
+const CH={msgs:[],busy:false};
+/* Red flags: fixed rules, never left to the model */
+const RED=/chest pain|can.?t breathe|short(ness)? of breath|calf.*(pain|swell|hot|warm|red)|fever|numb|tingl|pins and needles|\bpop(ped|ping)?\b|gave way|giv(e|es|ing) way|buckl|wound|incision.*(red|ooz|leak|open)|pus\b|sharp|stabbing|shooting|severe|unbearable|getting worse|worse and worse|\b([7-9]|10) ?(\/|out of) ?10|can.?t (walk|move|bear weight|straighten|bend)/i;
+const RED_T='Please stop exercising for today. What you describe can need prompt care, so contact your physiotherapist, surgeon or clinic today and tell them exactly what you felt and when. If you have chest pain or trouble breathing, call 911 now. Don’t restart your program until they’ve checked it.';
+const ctxText=()=>{const d=D(),h=S.hist[S.j].slice(0,3),r=d.rom,p=d.pain,e0=d.ex[0],ld=d.load,f=ld.findIndex(v=>v);
+ return `Patient: Chris. Program: ${d.prog}, week ${d.wk}, phase ${d.phase+1} of 5 (${d.phases[d.phase]}). Next phase: ${d.phases[d.phase+1]}, from week ${d.weeks[d.phase+1].split('–')[0]}.
+${d.check} range of motion: ${r[r.length-1]} degrees at the latest check-in, up ${r[r.length-1]-r[r.length-3]} degrees in the last 2 weeks and up ${r[r.length-1]-r[0]} degrees since week 1. Phase goal ${d.goal} degrees, so ${d.goal-r[r.length-1]} degrees to go.
+Pain: weekly average ${p[p.length-1]}/10 now, down from ${p[p.length-2]}/10 last week and ${p[0]}/10 in week 1.
+Strength: main exercise load up from ${ld[f]} lb in week ${f+1} to ${ld[ld.length-1]} lb now.
+Consistency: ${sessWeek()} of ${S.target} sessions done this week; weekly target hit 6 weeks in a row.
+Current plan: ${d.ex.map(e=>`${e.n} ${e.sets}x${e.reps} at ${e.load} lb, ${MODE[e.mode]} mode, anchor ${e.anchor.toLowerCase()}, ${e.att.toLowerCase()}`).join('; ')}.
+Last 3 sessions: ${h.map(x=>`${x[0]}: pain ${x[3]}/10, felt ${x[4].toLowerCase()}, ${x[5]}`).join('; ')}.
+Device: portable motor-driven cable rehab unit, load in lb. Modes: Steady (constant load), Band (load rises the further you pull), Isokinetic (speed-capped, safest when unsure), Eccentric (heavier on the return). A pull limit stops the motor at a set cable length; the Stop button releases the cable.`};
+const SYS=`You are Sam, an AI physiotherapy guide inside the PortaRehab app, which pairs with a portable cable rehab unit. You are not a licensed physiotherapist and you never diagnose.
+Answer the patient's question using their summary and the clinic notes below. The numbers in the summary are computed by the app and are correct: quote them, never invent or recalculate numbers.
+Rules: plain text only, no markdown, no bullet points; at most 100 words; warm, practical and specific to their plan and device; suggest concrete changes in the app when useful (load, mode, pull limit, sets, reps). Never tell them to ignore pain or push through it, and never change a load by more than 2 lb at a time.
+If they mention sharp or worsening pain, pain above 6/10, swelling with heat or redness, calf pain, fever, numbness, a pop or the joint giving way, tell them to stop and contact their physiotherapist, surgeon or clinic, or call 911 for chest pain or trouble breathing.
+If the question is unrelated to rehab, gently steer back.`;
+/* Clinic notes: the built-in answers, and the notes fed to Gemma with each question */
+const FAQ=[
+ [/hurt|pain|sore|ache/,(d,e0)=>`Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e0.n.toLowerCase()} hurts, try dropping it from ${e0.load} to ${Math.max(1,e0.load-2)} lb and switching to Isokinetic so the cable can't move too fast. Sharp, pinching or rising pain means stop and check with your physio.`],
+ [/swell|swollen|puff/,d=>`A little swelling after training is common. Ice for 15 minutes with the ${d.name} raised above heart level, and skip resisted work today. If it's hot, red, or much bigger than yesterday, contact your physio or clinic today.`],
+ [/strap|attach|anchor|set ?up|clip|cuff|put on/,(d,e0)=>`For ${e0.n.toLowerCase()}, clip the unit ${e0.anchor.toLowerCase()} and use the ${e0.att.toLowerCase()}. Tap the exercise on Today to watch the demo. Set the pull limit just past your comfortable end range so the motor stops the cable there.`],
+ [/heav|light|load|weight|lb|easy|hard|progress|level|increase/,()=>`Your plan raises a load when three sessions in a row feel "too easy" with pain at 2 or lower, usually by 1 to 2 lb. If something feels too hard, rate it that way after the set and it drops by 2 lb next time. You can also change any load yourself in Plan.`],
+ [/mode|band|isokinetic|eccentric|steady/,()=>`Steady works like a weight stack. Band builds as you pull further, which is good for terminal knee extension. Isokinetic caps the speed, which is the safest choice when you're unsure. Eccentric is heavier on the way back, for controlled lowering, so save it for when the movement feels solid.`],
+ [/bend|range|straight|stiff|degree|rom|improv|better|progress/,d=>`Your last check-in was ${d.rom[7]} degrees, ${d.goal-d.rom[7]} from this phase's goal of ${d.goal}. Gentle range work twice a day helps most. Log a new measurement in Progress each week so the plan can track it.`],
+ [/run|jog|sport|soccer|jump|gym|swim/,d=>`Running and sport come in phase 4 and 5, from week ${d.weeks[3].split('–')[0]}. Before then, the plan builds strength first. Your physio or surgeon should clear you for running, so share your progress report with them when you're close.`],
+ [/motivat|tired|bored|skip|lazy|give up/,d=>`That's normal around week ${d.wk}. You've hit your weekly target 6 weeks in a row, and your load has tripled since you started. Try just the first exercise today; once you're clipped in, the rest usually follows.`],
+ [/\bice\b|heat/,d=>`Ice for 15 to 20 minutes after sessions while there's swelling. Heat before a session can help stiffness, but never on a hot or swollen ${d.name}.`]];
+const faqFor=q=>{const d=D();q=q.toLowerCase();return FAQ.filter(f=>f[0].test(q)).map(f=>f[1](d,d.ex[0]))};
+function offline(q){return faqFor(q)[0]||`I can help with your exercises, setup, loads, cable modes, soreness and swelling, and what's next in your recovery. Could you tell me a bit more about what you're feeling or which exercise you mean?`}
+
+/* Gemma: check support, download once with progress, start the engine */
+const opfs=async()=>{try{return await navigator.storage.getDirectory()}catch(e){return null}};
+const canSave=d=>d&&window.FileSystemFileHandle&&'createWritable' in FileSystemFileHandle.prototype;
+const gb=n=>(n/1e9).toFixed(1);
+async function gmCached(){const d=await opfs();if(!d)return null;
+ try{const ok=(await (await (await d.getFileHandle(GM.file+'.ok')).getFile()).text()).trim(),f=await (await d.getFileHandle(GM.file)).getFile();return f.size&&String(f.size)===ok?f:null}catch(e){return null}}
+async function gmInit(){
+ try{if(!navigator.gpu||!(await navigator.gpu.requestAdapter()))throw 0}catch(e){GM.st='nogpu';return gmUI()}
+ const f=await gmCached();if(f)gmLoad(f);else{GM.st='idle';gmUI()}}
+async function gmDownload(){
+ const d=await opfs();GM.err='';
+ if(!canSave(d))return gmLoad(GM.url);
+ GM.st='dl';GM.got=0;GM.tot=GM.size;gmUI();GM.ctl=new AbortController();
+ try{
+  try{const e=await navigator.storage.estimate();if(e.quota&&e.quota-e.usage<GM.size*1.05){const x=new Error();x.name='QuotaExceededError';throw x}}catch(e){if(e.name==='QuotaExceededError')throw e}
+  try{if(navigator.storage.persist)await navigator.storage.persist()}catch(e){}
+  const r=await fetch(GM.url,{signal:GM.ctl.signal});if(!r.ok)throw new Error(`the download failed (error ${r.status})`);
+  GM.tot=+r.headers.get('content-length')||GM.size;
+  const h=await d.getFileHandle(GM.file,{create:true}),w=await h.createWritable(),rd=r.body.getReader();let t=0;
+  try{for(;;){const{done,value}=await rd.read();if(done)break;await w.write(value);GM.got+=value.length;if(Date.now()-t>300){t=Date.now();gmUI()}}await w.close()}
+  catch(e){try{await w.abort()}catch(_){}throw e}
+  const ow=await (await d.getFileHandle(GM.file+'.ok',{create:true})).createWritable();await ow.write(String(GM.got));await ow.close();
+  GM.ctl=null;gmLoad(await h.getFile())}
+ catch(e){GM.ctl=null;if(e.name==='AbortError')GM.st='idle';else{GM.st='err';GM.err=e.name==='QuotaExceededError'?`There isn't enough free space for the model (${gb(GM.size)} GB).`:`Couldn't download the model: ${e.message||e}.`}gmUI()}}
+async function gmLoad(model){
+ GM.st='load';gmUI();
+ try{const{Engine}=await import(GM.lib);
+  GM.eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:4096}});GM.st='ready'}
+ catch(e){console.error('Gemma',e);GM.st='err';GM.err=`Gemma couldn't start on this device${e&&e.message?' ('+e.message+')':''}. This usually means the phone is low on memory.`}
+ gmUI()}
+async function gmForget(){const d=await opfs();if(d)for(const n of[GM.file+'.ok',GM.file])try{await d.removeEntry(n)}catch(e){}
+ if(GM.eng)try{await GM.eng.delete()}catch(e){}GM.eng=null;GM.st='idle';gmUI()}
+const gmSub=()=>GM.st==='ready'?'AI physio guide, on this phone':'AI physio guide, built-in answers';
+function gmCard(){const b=(k,t)=>`<button class="lnk" data-gm="${k}">${t}</button>`;
+ switch(GM.st){
+  case'check':return`<p>Checking whether this phone can run Sam on-device…</p>`;
+  case'nogpu':return`<p>This browser can't run the on-device AI model (it needs WebGPU), so Sam uses built-in answers. Try Chrome on Android or Safari on iOS 26.</p>`;
+  case'idle':return`<p><b>Run Sam privately on this phone.</b> Download Google's Gemma 4 model once (${gb(GM.size)} GB, Wi-Fi recommended). Until then, Sam uses built-in answers.</p><div class="r">${b('dl','Download model')}</div>`;
+  case'dl':{const pc=GM.tot?Math.min(100,GM.got/GM.tot*100):0;return`<p>Downloading Gemma 4: ${gb(GM.got)} of ${gb(GM.tot)} GB. Sam uses built-in answers until it's ready.</p><div class="bar" role="progressbar" aria-label="Model download" aria-valuenow="${Math.round(pc)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc.toFixed(1)}%"></i></div><div class="r">${b('stop','Cancel')}</div>`}
+  case'load':return`<p>Starting Gemma 4 on this phone. This takes a few seconds…</p><div class="bar busy"><i></i></div>`;
+  case'ready':return`<p>Sam runs on this phone with Google Gemma 4. Your questions never leave the device.</p><div class="r">${b('forget','Remove model')}</div>`;
+  default:return`<p>${esc(GM.err)} Sam uses built-in answers for now.</p><div class="r">${b('retry','Try again')}</div>`}}
+function gmUI(){const c=$('gem');if(c){c.innerHTML=gmCard();c.dataset.st=GM.st}const s=$('samsub');if(s)s.textContent=gmSub()}
+if(document.readyState!=='loading')gmInit();else addEventListener('DOMContentLoaded',gmInit);window.GM=GM;window.CH=CH;window.gmUI=gmUI;
+
 const SAM_AV='<span class="av" style="background:var(--brand);color:#fff" aria-hidden="true">S</span>';
 function coach(){
  const d=D();
  $('coach').innerHTML=`
- <header class="lt"><div class="row">${SAM_AV}<div><h1 style="font-size:26px">Sam</h1><p class="sub" style="font-size:14px">AI physio guide${CH.live===false?', offline answers':''}</p></div></div></header>
+ <header class="lt"><div class="row">${SAM_AV}<div><h1 style="font-size:26px">Sam</h1><p class="sub" id="samsub" style="font-size:14px">${gmSub()}</p></div></div></header>
  <div class="note" style="margin:10px 0 4px">${ic('warn','color:var(--red)')}<p style="font-size:14px">Sam is an AI, not a physiotherapist, and can be wrong. For pain, swelling or worries, contact your physio or clinic. Emergency: 911.</p></div>
+ <div class="gem" id="gem" data-st="${GM.st}" aria-live="polite">${gmCard()}</div>
  <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${m.t?esc(m.t):'<span class="typing"><i></i><i></i><i></i></span>'}</div>`).join('')||`<div class="empty"><p class="sub">Ask anything about your ${d.name} rehab, your exercises or the device. Sam knows your plan and recent sessions.</p></div>`}</div>
- <div class="composer"><div class="qs" id="qs">${[`My ${d.name} hurts during ${d.ex[0].n.toLowerCase()}`,'Is this load too heavy?','Which mode should I use?','When can I start running?','I feel unmotivated'].map(q=>`<button>${esc(q)}</button>`).join('')}</div>
+ <div class="composer"><div class="qs" id="qs">${[`My ${d.name} hurts during ${d.ex[0].n.toLowerCase()}`,'Am I improving?','Is this load too heavy?','Which mode should I use?','When can I start running?'].map(q=>`<button>${esc(q)}</button>`).join('')}</div>
  <form class="inp" id="cmp"><input id="msgIn" placeholder="Ask Sam" aria-label="Ask Sam" autocomplete="off" ${CH.busy?'disabled':''}><button class="send" aria-label="Send" ${CH.busy?'disabled':''}>${ic('up')}</button></form></div>`;
+ $('gem').onclick=e=>{const k=e.target.closest('[data-gm]')?.dataset.gm;if(k==='dl')gmDownload();else if(k==='retry')gmCached().then(f=>f?gmLoad(f):gmDownload());else if(k==='stop'&&GM.ctl)GM.ctl.abort();else if(k==='forget')gmForget()};
  $('qs').onclick=e=>{const b=e.target.closest('button');if(b&&!CH.busy)ask(b.textContent)};
  $('cmp').onsubmit=e=>{e.preventDefault();const v=$('msgIn').value.trim();if(v&&!CH.busy)ask(v)};
  $('main').scrollTop=1e6;requestAnimationFrame(()=>{$('main').scrollTop=1e6});
 }
+const clean=t=>t.replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').replace(/^\s*[-•]\s+/gm,'').trim();
 async function ask(q){
- CH.msgs.push({me:1,t:q});const m={t:'',flag:RED.test(q)};CH.msgs.push(m);CH.busy=true;coach();
+ const hist=CH.msgs.filter(x=>x.t&&!x.flag).slice(-6).map(x=>({role:x.me?'user':'assistant',content:x.t}));
+ const fl=RED.test(q);CH.msgs.push({me:1,t:q,flag:fl});const m={t:'',flag:fl};CH.msgs.push(m);CH.busy=true;coach();
  const bub=()=>$('thread')&&$('thread').querySelector(`[data-i="${CH.msgs.indexOf(m)}"]`);
  const done=t=>{m.t=t;CH.busy=false;coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)};
- if(!CH.ai){setTimeout(()=>done(offline(q)),700);return}
- const hist=CH.msgs.slice(-9,-2).map(x=>(x.me?'Patient: ':'Sam: ')+x.t).join('\n');
- try{const r=await CH.ai(`${SYS}\n\nContext: ${ctxText()}\n\n${hist?'Conversation so far:\n'+hist+'\n\n':''}Patient: ${q}\nSam:`,{cache:false,modelTier:'quick',onText:({text})=>{m.t=text;const b=bub();if(b)b.textContent=text;$('main').scrollTop=1e6}});
-  done((r.text||'').trim()||offline(q))}
- catch(err){if(err&&err.code==='not_granted'){CH.ai=null;CH.live=false}
-  done(err&&err.code==='rate_limited'?'I’m getting a lot of questions right now. Give me a minute and ask again.':offline(q))}
+ if(m.flag){setTimeout(()=>done(RED_T),500);return}
+ if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),700);return}
+ const notes=faqFor(q),sys=`${SYS}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n).join('\n')}`:''}`;
+ let conv,out='';
+ try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...hist]},sessionConfig:{maxOutputTokens:300}});
+  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b)b.textContent=clean(out);$('main').scrollTop=1e6}}
+  done(clean(out)||offline(q))}
+ catch(e){console.error('Gemma',e);done(clean(out)||offline(q))}
+ finally{if(conv)try{await conv.delete()}catch(e){}}
 }
 
 
