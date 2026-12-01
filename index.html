@@ -150,6 +150,33 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
 .stop{justify-self:start;background:#ff453a;color:#000;font-weight:700;border-radius:99px;min-height:48px;padding:0 22px;font-size:16px}
 .play{width:76px;height:76px;border-radius:50%;background:#fff;color:#000;display:grid;place-items:center}.play .i{width:30px;height:30px;fill:currentColor;stroke:none}
 .rbot .fn{justify-self:end;margin:0;color:#a1a1a8;text-align:right;max-width:96px}
+
+/* form check */
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}.tabs a{font-size:10.5px}
+.sw[hidden],.seg[hidden]{display:none}
+.cue.ok{color:#5be39a}.cue.bad{color:#ff8a80}
+.reps i.x{background:#ffb020}
+.cam{margin:6px auto 0;text-align:center}.cam[hidden]{display:none}
+.cam canvas,.pcv canvas{display:block;margin:0 auto;border-radius:16px;background:#120d22;aspect-ratio:3/4}
+.cam canvas{height:300px}.cam p{font-size:13px;color:#a1a1a8;margin:6px 8px 0;min-height:18px}
+.run.fc .dial{width:min(100%,200px)}.run.fc .dc .ang{font-size:48px}.run.fc .cue{margin-top:-6px}
+.ctl .fcs{border:0;min-height:56px}.ctl .fcs .t span{color:#a1a1a8}.run .sw input{background:#3a2d66}.run .sw input:checked{background:#8a5cf6}
+.pcv{padding-top:4px}.pcv canvas{height:min(52vh,420px)}
+.pset .sw{border-color:#2f2f32}.pset .t span{display:block;font-size:13px;color:#a1a1a8}.pset .t b{font-weight:500}
+.ptx{font-size:14px;color:#c9c3dd;margin:10px 2px 4px}
+.pchk{list-style:none;margin:6px 0 2px;padding:0}.pchk li{display:flex;align-items:center;gap:10px;min-height:34px;font-size:15px}
+.pchk i{width:10px;height:10px;border-radius:50%;background:#48484a;flex:none}.pchk .ok i{background:#30d158}.pchk .bad i{background:#ff453a}.pchk .bad{color:#ffb4ab}
+.play.on{background:#ff453a;color:#fff}
+.vth{position:relative;width:48px;height:64px;border-radius:10px;overflow:hidden;background:var(--fill);display:grid;place-items:center;flex:none;color:var(--pri)}.vth img{width:100%;height:100%;object-fit:cover}
+.vth i{position:absolute;right:3px;bottom:3px;font-style:normal;font-size:10px;font-weight:600;background:#000a;color:#fff;border-radius:4px;padding:0 3px}
+.list .t span em{font-style:normal}
+.vp{background:#120d22;border-radius:16px;overflow:hidden;color:#fff;color-scheme:dark}
+.vpbox{display:grid;place-items:center;background:#000}.vpbox video,.vpbox canvas{display:block;width:100%;max-height:52vh;aspect-ratio:3/4;object-fit:contain;background:#000}
+.mk{flex:1;height:6px;border-radius:3px;background:#ffffff33;position:relative;cursor:pointer}.mk::before{content:"";position:absolute;inset:-14px 0}
+.mk b{position:absolute;top:-4px;width:4px;height:14px;border-radius:2px;margin-left:-2px}.mk b.r{background:#ff6b5e}.mk b.g{background:#30d158;height:8px;top:-1px}
+.mk i{position:absolute;top:-5px;width:16px;height:16px;border-radius:50%;background:#fff;margin-left:-8px;box-shadow:0 1px 4px #0008}
+.cues .tm{width:40px;color:var(--ink2);font-size:14px;flex:none}.cues i{width:9px;height:9px;border-radius:50%;flex:none}.cues i.r{background:var(--red)}.cues i.g{background:var(--grn)}
+.cues li{min-height:44px;padding:6px 0}.cues .t b{font-weight:500;font-size:15px}
 /* sheets */
 .scrim{position:absolute;inset:0;z-index:6;background:#0008;display:flex;align-items:flex-end}.scrim[hidden]{display:none}
 .sheet{background:var(--bg);width:100%;border-radius:22px 22px 0 0;padding:8px 16px 28px;max-height:92%;overflow:auto}
@@ -192,13 +219,15 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.7A8 8 0 1 1 21 12z"/></symbol>
+ <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.6l1.6-2.2h6.6L16.9 7h2.6A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></symbol>
+ <symbol id="i-stopsq" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 </svg>
 <div class="stage">
  <aside class="about">
   <h2>PortaRehab</h2>
   <p>The patient app for PortaRehab, our portable, motor-driven cable rehab unit for knee and shoulder recovery.</p>
-  <p>You start on a recommended plan inspired by published physiotherapy guidelines. Change anything in Plan, and the app adapts loads from how each session felt. Ask Sam, the AI physio guide, anything about your rehab. Progress reports can be emailed to your physiotherapist from Sharing.</p>
+  <p>You start on a recommended plan inspired by published physiotherapy guidelines. Change anything in Plan, and the app adapts loads from how each session felt. Turn on Form check during a session and the phone camera grades each rep, speaks short cues and records the session to rewatch. The Form tab lets you practise any exercise without the unit. Ask Sam, the AI physio guide, anything about your rehab. Progress reports can be emailed to your physiotherapist from Sharing.</p>
   <p style="font-size:13px">Concept app. All people and data are samples.</p>
  </aside>
  <div class="phone">
@@ -206,6 +235,7 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
   <main id="main">
    <section id="today"></section>
    <section id="plan" hidden></section>
+   <section id="form" hidden></section>
    <section id="progress" hidden></section>
    <section id="coach" hidden style="padding-bottom:0"></section>
    <section id="sharing" hidden></section>
@@ -213,6 +243,7 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
   <nav class="tabs" id="tabs" aria-label="Main">
    <a href="#today"><svg class="i"><use href="#i-home"/></svg>Today</a>
    <a href="#plan"><svg class="i"><use href="#i-plan"/></svg>Plan</a>
+   <a href="#form"><svg class="i"><use href="#i-cam"/></svg>Form</a>
    <a href="#progress"><svg class="i"><use href="#i-chart"/></svg>Progress</a>
    <a href="#coach"><svg class="i"><use href="#i-chat"/></svg>Ask Sam</a>
    <a href="#sharing"><svg class="i"><use href="#i-share"/></svg>Sharing</a>
@@ -221,10 +252,12 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
    <div class="rtop"><button class="ib" id="rClose" aria-label="End session"><svg class="i"><use href="#i-x"/></svg></button><div><b id="rTitle"></b><span id="rSub"></span></div><button class="ib" id="rHelp" aria-label="Watch exercise demo"><svg class="i" style="fill:currentColor;stroke:none;width:18px;height:18px"><use href="#i-play"/></svg></button></div>
    <div class="reps" id="rReps"></div>
    <div class="rmid">
+    <div class="cam" id="rCamBox" hidden><canvas id="rCv" width="480" height="640" role="img" aria-label="Camera view with pose tracking"></canvas><p id="rCamSt" aria-live="polite"></p></div>
     <div class="dial"><svg id="dial" viewBox="0 0 300 300" role="img" aria-label="Cable pull length with your target zone"></svg><div class="dc"><div class="ang num" id="rBig"></div><div class="rl num" id="rRep"></div><button class="skip" id="rSkip" hidden>Skip rest</button></div></div>
     <p class="cue" id="rCue" aria-live="polite"></p>
     <div class="live num"><div><b id="lF">0</b><span>Cable force lb</span></div><div><b id="lP">0</b><span>Pull cm</span></div><div><b id="lT">0:00</b><span>Time</span></div></div>
     <div class="ctl">
+     <label class="sw fcs"><span class="t"><b style="font-weight:500">Form check</b><span>Camera grades each rep and speaks cues</span></span><input type="checkbox" id="fcT"></label>
      <div class="seg" id="rMode" role="group" aria-label="Resistance mode"><button data-m="steady">Steady</button><button data-m="band">Band</button><button data-m="iso">Isokinetic</button><button data-m="ecc">Eccentric</button></div>
      <p id="rModeTx" style="font-size:14px;color:#a1a1a8;margin:10px 2px 6px"></p>
      <div class="st"><div class="t"><b>Load</b><span id="loadTx"></span></div><span class="val num" id="vLoad"></span><div class="stp"><button data-s="load" data-d="-1" aria-label="Less load">−</button><button data-s="load" data-d="1" aria-label="More load">+</button></div></div>
@@ -232,6 +265,25 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
     </div>
    </div>
    <div class="rbot"><button class="stop" id="rStop">Stop</button><button class="play" id="rPlay" aria-label="Start"><svg class="i"><use href="#i-play"/></svg></button><p class="fn">Demo plays 4× faster</p></div>
+  </div>
+  <div class="run" id="prac" hidden role="dialog" aria-label="Form practice">
+   <div class="rtop"><button class="ib" id="pClose" aria-label="Close practice"><svg class="i"><use href="#i-x"/></svg></button><div><b id="pTitle"></b><span id="pSub"></span></div><button class="ib" id="pHelp" aria-label="Watch exercise demo"><svg class="i" style="fill:currentColor;stroke:none;width:18px;height:18px"><use href="#i-play"/></svg></button></div>
+   <div class="rmid">
+    <div class="pcv"><canvas id="pCv" width="480" height="640" role="img" aria-label="Camera view with pose tracking"></canvas></div>
+    <div class="live num" style="margin-top:12px"><div><b id="pN">0</b><span>Reps</span></div><div><b id="pG">0</b><span>Good</span></div><div><b id="pA">–</b><span id="pAL">Angle</span></div></div>
+    <div class="ctl pset">
+     <div class="seg" id="pSrc" role="group" aria-label="Camera source"><button data-src="demo">Demo</button><button data-src="cam">Camera</button><button data-src="file">Video file</button></div>
+     <div class="seg" id="pVw" role="group" aria-label="Camera view" style="margin-top:8px"></div>
+     <p id="pPlace" class="ptx"></p>
+     <label class="sw" id="pMistR"><span class="t"><b>Demo makes mistakes</b><span>So you can see and hear the cues</span></span><input type="checkbox" id="pMist"></label>
+     <label class="sw"><span class="t"><b>Spoken cues</b><span>At most one every 2.5 seconds</span></span><input type="checkbox" id="pVoice"></label>
+     <label class="sw"><span class="t"><b>Record</b><span>Saved to Form, then Videos</span></span><input type="checkbox" id="pRec"></label>
+    </div>
+    <div class="ctl"><p class="over" style="color:#a1a1a8;margin-top:4px">What it checks, last rep</p><ul class="pchk" id="pChk"></ul></div>
+    <p class="fn" id="pStat" aria-live="polite" style="color:#a1a1a8;margin:0 4px 16px"></p>
+    <input type="file" id="pFile" accept="video/*" hidden>
+   </div>
+   <div class="rbot"><span></span><button class="play" id="pGo" aria-label="Start"></button><span></span></div>
   </div>
   <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" tabindex="-1" style="outline:none"></div></div>
  </div>
@@ -503,7 +555,7 @@ function mailSheet(){
 
 /* ---------- Session ---------- */
 const cur=()=>D().ex[S.e];
-function loadEx(){const e=cur();S.load=e.load;S.mode=e.mode;S.lim=e.pull[1]+6;S.set=0;S.rep=0;S.ph=0;S.pt=0;S.pos=0;S.rest=0;S.msg=0;syncRun()}
+function loadEx(){if(typeof FS!=='undefined'&&FS.run){FS.res[cur().id]=[];FS.run.setEx(cur().id)}const e=cur();S.load=e.load;S.mode=e.mode;S.lim=e.pull[1]+6;S.set=0;S.rep=0;S.ph=0;S.pt=0;S.pos=0;S.rest=0;S.msg=0;syncRun()}
 const SCALE=60;
 function arcP(v,r){const ph=(135+v/SCALE*270)*Math.PI/180;return[150+r*Math.cos(ph),150+r*Math.sin(ph)]}
 const f1=n=>n.toFixed(1);
@@ -523,7 +575,7 @@ const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function syncRun(){
  const d=D(),e=cur();
  $('rTitle').textContent=e.n;$('rSub').textContent=`Exercise ${S.e+1} of ${d.ex.length} · Set ${Math.min(S.set+1,e.sets)} of ${e.sets}`;
- $('rReps').innerHTML=Array.from({length:e.reps},(_,i)=>`<i class="${i<S.rep?'y':''}"></i>`).join('');
+ const fr=FS.on&&FS.res[e.id]||[];$('rReps').innerHTML=Array.from({length:e.reps},(_,i)=>`<i class="${i<S.rep?(fr[S.set*e.reps+i]===false?'y x':'y'):''}"></i>`).join('');
  if(S.rest>0){$('rBig').innerHTML=mmss(S.rest);$('rRep').textContent='Rest before the next set';$('rSkip').hidden=false}
  else{$('rBig').innerHTML=S.load+'<small>lb</small>';$('rRep').textContent=`Rep ${Math.min(S.rep+1,e.reps)} of ${e.reps}`;$('rSkip').hidden=true}
  for(const b of $('rMode').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
@@ -551,13 +603,13 @@ function step(t){
     if(S.set>=e.sets){pause();S.msg=1;feelSheet();return}
     S.rest=45;}}}
   const f=S.pt/DUR[S.ph];S.pos=S.ph===0?lo+(hi-lo)*f:S.ph===1?hi:hi-(hi-lo)*f;if(S.rest>0)S.pos=0;
-  if(S.rest===0)$('rCue').textContent=d.cue[S.ph];
+  if(S.rest===0&&!(FS.cueT>performance.now())){$('rCue').textContent=d.cue[S.ph];$('rCue').className='cue'}
  }
  const p=(S.pos-lo)/(hi-lo),fo=S.rest>0||S.pos<=0?0:S.mode==='band'?S.load*(.55+.6*p):S.mode==='ecc'&&S.ph===2?S.load*1.3:S.mode==='iso'?S.load*(.9+.15*Math.sin(t/200)):S.load;
  $('lF').textContent=Math.round(fo);$('lT').textContent=mmss(S.t);
  syncRun();raf=requestAnimationFrame(step);
 }
-function play(){S.run=true;S.msg=0;last=performance.now();syncRun();raf=requestAnimationFrame(step)}
+function play(){if(FS.on&&!FS.run)fsStart();S.run=true;S.msg=0;last=performance.now();syncRun();raf=requestAnimationFrame(step)}
 function pause(){S.run=false;cancelAnimationFrame(raf);$('lF').textContent='0';syncRun()}
 $('rPlay').onclick=()=>S.run?pause():play();
 $('rSkip').onclick=()=>{S.rest=0;S.msg=1;$('rCue').textContent=`Set ${S.set+1}. Go when you're ready.`;syncRun()};
@@ -586,10 +638,10 @@ function advice(p){const d=D();
  if(p<=6)return['down','var(--amb)','Ease off a little',`Pain at ${p} is on the high side. Next session drops all loads by 10%. Ice for 15 minutes and rest the ${d.name}.`,null];
  return['warn','var(--red)','Stop for today',`Pain at ${p} is high. Rest and ice, and don't repeat the session today. If it stays high tomorrow, or you notice swelling, heat or redness, contact your physiotherapist or clinic.`,'Email a report to my physio']}
 function painSheet(done){
- const d=D();let pick=null;
+ const d=D();let pick=null;const fv=FS.run?fsEnd():null;if(fv)fv.then(v=>{const n=$('fvN');if(n&&v){const g=v.res.filter(Boolean).length;n.innerHTML=`${ic('cam','width:18px;height:18px;color:var(--pri)')}<span>Form video saved: ${v.res.length?`${g} of ${v.res.length} reps good`:'no reps counted'}. Rewatch it in Form.</span>`;n.hidden=false}});
  const changes=()=>{const out=[];d.ex.forEach(e=>{const f=S.feel[e.id];if(!f||!S.adapt)return;if(f==='Too easy')out.push([e,Math.min(e.max,e.load+(e.load<15?1:2))]);if(f==='Too hard')out.push([e,Math.max(1,e.load-2)])});return out};
  const draw=()=>{const a=pick==null?null:advice(pick),ch=pick!=null&&pick>=4&&pick<=6&&S.adapt?d.ex.map(e=>[e,Math.max(1,Math.round(e.load*.9))]):changes();
-  $('sheet').innerHTML=`<div class="grab"></div><h2>${done?'Session complete':'Session stopped'}</h2><p class="sub" style="margin-top:4px">${done?'':'The cable is released. '}How much pain do you have right now?</p>
+  $('sheet').innerHTML=`<div class="grab"></div><h2>${done?'Session complete':'Session stopped'}</h2><p class="sub" style="margin-top:4px">${done?'':'The cable is released. '}How much pain do you have right now?</p><p class="row" id="fvN" hidden style="gap:8px;font-size:14px;margin-top:8px;color:var(--ink2)"></p>
   <div class="nrs num" id="nrs" role="group" aria-label="Pain from 0 to 10">${Array.from({length:11},(_,i)=>`<button data-p="${i}" aria-pressed="${pick===i}" style="${pick===i?'background:'+painCol(i):''}">${i}</button>`).join('')}</div>
   <div class="row sp" style="margin-top:6px;font-size:13px;color:var(--ink2)"><span>No pain</span><span>Worst imaginable</span></div>
   ${a?`<div class="card resp">${ic(a[0],'color:'+a[1])}<div><h3>${a[2]}</h3><p class="sub" style="margin-top:4px">${a[3]}</p>${a[4]?`<button class="btn tint" id="act" style="margin-top:12px;min-height:44px;font-size:15px">${a[4]}</button>`:''}</div></div>`:''}
@@ -657,18 +709,395 @@ async function ask(q){
   done(err&&err.code==='rate_limited'?'I’m getting a lot of questions right now. Give me a minute and ask again.':offline(q))}
 }
 
+
+/* ---------- Form check: pose engine (rules in form_rules.md) ---------- */
+const IDX={L:{ear:7,sh:11,el:13,wr:15,hip:23,kn:25,an:27,he:29,ft:31},R:{ear:8,sh:12,el:14,wr:16,hip:24,kn:26,an:28,he:30,ft:32}};
+const CVW=480,CVH=640,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.min(a[2],b[2])];
+const ang3=(a,b,c)=>{const u=[a[0]-b[0],a[1]-b[1]],w=[c[0]-b[0],c[1]-b[1]],d=Math.hypot(...u)*Math.hypot(...w)||1;return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/d)))/R2};
+const dirA=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])/R2,nrm=a=>((a+540)%360)-180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const RS=['short','over'];
+const FX={
+ kx:{place:'Side-on, about 2 m away, operated leg nearest the phone. Phone at knee height.',v:{side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:90,s1:45,
+  live:[['thigh','Thigh stays on the seat',(m,b)=>Math.abs(m.thigh-b.thigh)>10],['lean','Sit tall',(m,b)=>Math.abs(m.trunk-b.trunk)>15]],
+  rep:[['over','Stop at your limit',r=>r.peak>1.22],['short','Straighten a bit more',r=>r.peak<.85],['fast','Lower slower',r=>r.down<1.2]]}}},
+ hc:{place:'Side-on, about 2 m away, working leg nearest. Hold the counter with the far hand.',v:{side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:5,s1:90,
+  live:[['thigh','Keep your thigh still',(m,b)=>Math.abs(m.thigh-b.thigh)>15],['lean','Stand tall',(m,b)=>Math.abs(m.trunk-b.trunk)>15]],
+  rep:[['short','Curl a bit higher',r=>r.peak<.85],['fast','Lower slower',r=>r.down<1.2]]}}},
+ tk:{place:'Side-on, about 2 m away, strapped leg nearest. Whole body in frame.',v:{side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:35,s1:5,
+  live:[['lean','Stay upright',(m,b)=>Math.abs(m.trunk-b.trunk)>15]],
+  rep:[['short','Straighten fully',r=>r.peak<.9],['hold','Hold at the top',r=>r.peak>=.9&&r.hold<.8]]}}},
+ sq:{place:'Side-on to check depth, chest and heels. Facing the phone to check your knees and weight.',v:{
+  side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:5,s1:80,
+   live:[['lean','Chest up',m=>m.trunk>45],['heel','Heels down',(m,b)=>m.heel-b.heel>.1]],
+   rep:[['short','Sit back to the box',r=>r.peak<.85]]},
+  front:{k:'legFront',lbl:'Depth',u:'%',prim:m=>m.drop,s0:0,s1:60,
+   live:[['valg','Knees out over toes',m=>m.valg>.25],['shift','Weight even on both legs',m=>m.shift>.15]],
+   rep:[['short','Sit back to the box',r=>r.peak<.85]]}}},
+ er:{place:'Facing the phone, about 2 m away, upper body and hips in frame.',v:{front:{k:'armFront',lbl:'Rotation',prim:m=>m.rot,s0:0,s1:45,
+  live:[['abd','Elbow to your side',m=>m.abd>20],['shrug','Shoulders down',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2]],
+  rep:[['short','Rotate a little further',r=>r.peak<.75],['fast','Return slower',r=>r.down<1.2]]}}},
+ ir:{place:'Facing the phone, about 2 m away, upper body and hips in frame.',v:{front:{k:'armFront',lbl:'Rotation',prim:m=>-m.rot,s0:0,s1:60,
+  live:[['abd','Elbow to your side',m=>m.abd>20],['shrug','Shoulders down',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2]],
+  rep:[['short','Rotate across your stomach',r=>r.peak<.75],['fast','Return slower',r=>r.down<1.2]]}}},
+ rw:{place:'Side-on, about 2 m away, seated, working arm nearest.',v:{side:{k:'armSide',lbl:'Elbow back',prim:m=>m.back,s0:-40,s1:10,
+  live:[['shrug','No shrugging',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2],['lean',"Don't lean back",(m,b)=>Math.abs(m.trunk-b.trunk)>12]],
+  rep:[['short','Pull your elbow back',r=>r.peak<.9],['fast','Return slower',r=>r.down<1.2]]}}},
+ sc:{place:'Facing the phone, about 2 m away, arms and hips in frame.',v:{front:{k:'armFront',lbl:'Arm raise',prim:m=>m.elev,s0:10,s1:90,
+  live:[['bend','Keep your elbow straight',m=>m.elb<150],['shrug','Shoulders down',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2],['tilt','Stand tall',(m,b)=>Math.abs(m.tilt-b.tilt)>10]],
+  rep:[['over','Stop at shoulder height',r=>r.peak>1.125],['short','Raise to shoulder height',r=>r.peak<.81],['fast','Lower slower',r=>r.down<1.2]]}}}
+};
+const EXALL=[...P.knee.ex,...P.sh.ex];
+const exById=id=>EXALL.find(e=>e.id===id);
+const views=id=>Object.keys(FX[id].v);
+const VIEWN={side:'Side view',front:'Front view'};
+const checksOf=(id,view)=>{const c=FX[id].v[view];return[...c.rep.filter(x=>RS.includes(x[0])),...c.live,...c.rep.filter(x=>!RS.includes(x[0]))]};
+
+function feat(P,E){
+ const k=E.c.k,ok=(...ii)=>ii.every(i=>P[i]&&P[i][2]>.5);
+ if(k==='leg'||k==='armSide'){
+  const keys=k==='leg'?['sh','hip','kn','an']:['sh','el','hip'],sc=s=>keys.reduce((a,q)=>a+P[IDX[s][q]][2],0),l=sc('L'),r=sc('R');
+  if(!E.side||(E.st==='rest'&&Math.abs(l-r)>.4))E.side=l>=r?'L':'R';
+  const I=IDX[E.side];if(!ok(...keys.map(q=>I[q])))return null;
+  const sh=P[I.sh],hip=P[I.hip];let face=P[0][2]>.5&&Math.abs(P[0][0]-sh[0])>4?Math.sign(P[0][0]-sh[0]):Math.sign(P[I.ft][0]-P[I.he][0])||1;
+  const m={trunk:Math.atan2((sh[0]-hip[0])*face,hip[1]-sh[1])/R2};
+  if(k==='leg'){const kn=P[I.kn],an=P[I.an];m.bend=180-ang3(hip,kn,an);m.thigh=Math.atan2((kn[0]-hip[0])*face,kn[1]-hip[1])/R2;
+   m.heel=ok(I.he,I.ft)?(P[I.ft][1]-P[I.he][1])/(dist(kn,an)||1):0;m.j=kn}
+  else{const el=P[I.el];m.back=nrm(dirA(sh,el)-dirA(sh,hip))*face;m.shrug=ok(I.ear)?(sh[1]-P[I.ear][1])/(dist(sh,hip)||1):.3;m.j=sh}
+  return m}
+ if(!ok(11,12,23,24))return null;
+ const ms=mid(P[11],P[12]),mh=mid(P[23],P[24]),tl=dist(ms,mh)||1,m={tilt:Math.atan2(ms[0]-mh[0],mh[1]-ms[1])/R2};
+ if(k==='armFront'){
+  for(const s of['L','R']){const w=P[IDX[s].wr];const pw=E.pw[s];if(pw&&w[2]>.5)E.mv[s]=E.mv[s]*.92+dist(w,pw)*.08;E.pw[s]=w}
+  if(!E.arm||(E.st==='rest'&&E.mv[E.arm==='L'?'R':'L']>E.mv[E.arm]*1.6+.3))E.arm=E.mv.L>E.mv.R?'L':'R';
+  const I=IDX[E.arm];if(!ok(I.el,I.wr))return null;
+  const sh=P[I.sh],el=P[I.el],wr=P[I.wr],down=dirA(ms,mh),sg=Math.sign(el[0]-ms[0])||1;
+  m.abd=Math.abs(nrm(dirA(sh,el)-down));m.elev=Math.abs(nrm(dirA(sh,wr)-down));m.elb=ang3(sh,el,wr);
+  m.rot=Math.asin(clamp((wr[0]-el[0])*sg/((dist(sh,el)||1)*.9),-1,1))/R2;
+  m.shrug=ok(I.ear)?(sh[1]-P[I.ear][1])/tl:.3;m.j=E.c.lbl==='Arm raise'?sh:el;return m}
+ if(!ok(25,26,27,28))return null;
+ const hw=dist(P[23],P[24])||1;let vg=0,dr=0;
+ for(const s of['L','R']){const I=IDX[s],h=P[I.hip],kn=P[I.kn],an=P[I.an],xl=h[0]+(an[0]-h[0])*(kn[1]-h[1])/((an[1]-h[1])||1);
+  vg=Math.max(vg,(kn[0]-xl)*Math.sign(mh[0]-h[0])/hw);dr+=(kn[1]-h[1])/((an[1]-kn[1])||1)}
+ m.valg=vg;m.shift=Math.abs(mh[0]-mid(P[27],P[28])[0])/hw;m.drop=100*(1-dr/2);m.j=mid(P[25],P[26]);return m}
+
+function mkEng(id,view,cb){return{id,view,c:FX[id].v[view],st:'rest',n:0,good:0,b:null,r:null,side:null,arm:null,mv:{L:0,R:0},pw:{},lt:null,v:null,p:0,m:null,cb}}
+function feed(E,P,t){
+ const m=feat(P,E);if(!m){E.m=null;return}
+ const c=E.c,v=c.prim(m),p=(v-c.s0)/(c.s1-c.s0),dt=E.lt==null?0:clamp(t-E.lt,0,.25);E.lt=t;E.v=v;E.p=p;E.m=m;
+ if(E.st==='rest'){if(!E.b)E.b={...m};else for(const q in m)if(typeof m[q]==='number')E.b[q]+=(m[q]-E.b[q])*.15;
+  if(p>.35){E.st='move';E.r={t0:t,peak:p,hi:t,hold:0,live:{},f:[],said:0}}return}
+ const r=E.r;if(p>r.peak)r.peak=p;if(p>=.9*r.peak)r.hi=t;if(p>=.8)r.hold+=dt;
+ for(const[q,cue,fn]of c.live)if(fn(m,E.b)){r.live[q]=(r.live[q]||0)+dt;if(r.live[q]>=.3&&!r.f.some(x=>x[0]===q)){r.f.push([q,cue]);r.said=1;E.cb.cue(cue,false)}}
+ if(p<.2){E.st='rest';if(r.peak<.45)return;r.down=t-r.hi;
+  for(const[q,cue,fn]of c.rep)if(fn(r)&&!r.f.some(x=>x[0]===q))r.f.unshift([q,cue]);
+  r.f.sort((a,b)=>checksOf(E.id,E.view).findIndex(x=>x[0]===a[0])-checksOf(E.id,E.view).findIndex(x=>x[0]===b[0]));
+  E.n++;const ok=!r.f.length;if(ok)E.good++;E.last={n:E.n,ok,k:r.f.map(x=>x[0]),f:r.f.map(x=>x[1])};
+  E.cb.rep(E.last,r.said)}}
+
+/* ---------- Form check: simulated camera (used when the camera is blocked, and for demos) ---------- */
+function simPose(id,view,e,f,dev){
+ const F=k=>f.includes(k),P=Array.from({length:33},()=>[0,0,0]),put=(i,p,v=.95)=>{P[i]=[p[0],p[1],v]};let props='',cab=null;
+ if(view==='side'){
+  let o={};const off=(p,dx=-7,dy=-4)=>[p[0]+dx,p[1]+dy];
+  if(id==='kx'){const hip=[190,380],th=F('thigh')?-15*e:0,kn=pol(hip,120,th),be=F('over')?20:F('short')?64:45,b=90-(90-be)*e,an=pol(kn,115,th+b),lean=F('lean')?-17*e:2,sh=pol(hip,150,-90+lean),el=pol(sh,82,96),k2=pol(hip,120,0),a2=pol(k2,115,90);
+   o={sh,el,wr:pol(el,72,8),hip,kn,an,ft:pol(an,28,th+b-90),he:pol(an,12,th+b+90),far:{kn:k2,an:a2,ft:pol(a2,28,0),he:pol(a2,12,180)}};props='chair';cab=[[96,600],an]}
+  if(id==='hc'){const hip=[240,330],th=90-(F('thigh')?24*e:0),kn=pol(hip,120,th),b=5+(F('short')?48:86)*e,an=pol(kn,115,th+b),lean=4+(F('lean')?21*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,82,58);
+   o={sh,el,wr:pol(el,72,4),hip,kn,an,ft:pol(an,28,th+b-90),he:pol(an,12,th+b+90),far:{kn:[244,448],an:[246,563],ft:[274,566],he:[234,566]}};props='counter';cab=[[400,600],an]}
+  if(id==='tk'){const b=3+32*(1-e)+(F('short')?16*e:0),an=[250,563],kn=pol(an,115,-90+b/2),hip=pol(kn,120,-90-b/2),lean=3+(F('lean')?19*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,82,92);
+   o={sh,el,wr:pol(el,72,88),hip,kn,an,ft:[278,566],he:[238,566],far:{kn:mid([...hip,1],[196,563,1]).map((x,i)=>i?x:x-4),an:[196,563],ft:[222,566],he:[184,566]}};props='tke';cab=[[430,440],kn]}
+  if(id==='sq'){const an0=[250,563],hl=F('heel')?13*e:0,an=[an0[0],an0[1]-hl],ph=28*e,b=5+(F('short')?44:82)*e,kn=pol(an,115,-90+ph),hip=pol(kn,120,-90+ph-b),lean=8+30*e+(F('lean')?28*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,58,72),wr=pol(el,52,-45);
+   o={sh,el,wr,hip,kn,an,ft:[278,566],he:[236,566-hl*1.6],far:null};props='box';cab=[[400,600],wr]}
+  if(id==='rw'){const hip=[205,432],lean=F('lean')?-15*e:0,sb=pol(hip,150,-90+lean),sh=[sb[0],sb[1]+(F('shrug')?-15*e:0)],th=50+(F('short')?38:68)*e,el=pol(sh,84,th),wr=pol(el,74,8-28*e),kn=[323,428],an=[329,540];
+   o={sh,el,wr,hip,kn,an,ft:[355,543],he:[319,543],ear:pol(sb,46,-90+lean),far:{kn:[316,424],an:[322,536],ft:[348,539],he:[312,539]}};props='bench';cab=[[420,600],wr]}
+  const ear=o.ear||pol(o.sh,46,-90+(dirA(o.hip,o.sh)+90));
+  [['sh','sh'],['el','el'],['wr','wr'],['hip','hip'],['kn','kn'],['an','an'],['he','he'],['ft','ft']].forEach(([q])=>{put(IDX.L[q],o[q]);const fp=o.far&&o.far[q]?o.far[q]:o[q];put(IDX.R[q],off(fp),.35)});
+  put(7,ear);put(8,off(ear),.35);put(0,[ear[0]+20,ear[1]+7]);
+ }else{
+  const sx=id==='sq'?F('shift')?26*e:0:id==='sc'&&F('tilt')?32*e:0;
+  if(id==='sq'){const d=F('short')?.55:1,hy=330+122*e*d,ky=448+25*e*d,ins=F('valg')?40*e:0,shy=hy-150;
+   [['R',-1],['L',1]].forEach(([s,g])=>{const I=IDX[s];put(I.hip,[240+sx+g*42,hy]);put(I.kn,[240+g*(62-ins)+sx*.5,ky]);put(I.an,[240+g*60,563]);put(I.he,[240+g*60,569]);put(I.ft,[240+g*66,575]);
+    put(I.sh,[240+sx+g*70,shy]);put(I.el,[240+sx+g*58,shy+62]);put(I.wr,[240+sx+g*16,shy+44]);put(I.ear,[240+sx+g*18,shy-46])});put(0,[240+sx,shy-40]);props='front';cab=[[240,606],[240+sx,shy+44]]}
+  else{const shr=F('shrug')?15*e:0;
+   [['R',-1],['L',1]].forEach(([s,g])=>{const I=IDX[s];put(I.hip,[240+g*43,400]);put(I.kn,[240+g*40,482]);put(I.an,[240+g*38,563]);put(I.he,[240+g*38,569]);put(I.ft,[240+g*42,575]);
+    put(I.sh,[240+sx+g*68,250-(s==='R'?shr:0)]);put(I.ear,[240+sx+g*18,205])});put(0,[240+sx,212]);
+   const sh=P[12];let el,wr;
+   if(id==='sc'){const top=F('over')?118:F('short')?60:88,a=8+(top-8)*e;el=pol(sh,84,90+a);wr=pol(el,76,90+a-(F('bend')?48*e:0));cab=[[172,604],wr]}
+   else{const r=id==='ir'?-(F('short')?30:64)*e:(F('short')?22:52)*e;el=pol(sh,84,90+(F('abd')?27*e:3));wr=[el[0]-Math.sin(r*R2)*76,el[1]-6];cab=[[id==='ir'?28:452,336],wr]}
+   put(14,el);put(16,wr);put(13,[P[11][0]+4,334]);put(15,[P[11][0]+6,410]);props='front'}
+ }
+ for(const p of P)if(p[2]){p[0]+=(Math.random()-.5)*2.4;p[1]+=(Math.random()-.5)*2.4}
+ return{P,props,cab:dev?cab:null}}
+
+/* sim timeline: up 2 s, hold 1 s, lower 3 s, rest 1.2 s, faults per rep */
+const simFaults=(id,view)=>{const c=FX[id].v[view];return[...c.live,...c.rep].map(x=>x[0])};
+function mkTL(id,view,mist,reps){return{id,view,mist,reps:reps||[]}}
+function tlRep(T,i){while(T.reps.length<=i){const n=T.reps.length,fl=simFaults(T.id,T.view);T.reps.push(n===0||!T.mist||Math.random()>.45?[]:[fl[Math.floor(Math.random()*fl.length)]])}return T.reps[i]}
+function tlLen(f){return 2+(f.includes('hold')?.25:1)+(f.includes('fast')?.8:3)+1.2}
+function tlAt(T,t){let t0=0;for(let i=0;;i++){const f=tlRep(T,i),u=2,h=f.includes('hold')?.25:1,d=f.includes('fast')?.8:3,L=u+h+d+1.2;
+ if(t<t0+L){const x=t-t0;return{e:x<u?ease(x/u):x<u+h?1:x<u+h+d?1-ease((x-u-h)/d):0,f,rep:i}}t0+=L}}
+
+/* ---------- Form check: drawing ---------- */
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+function drawScene(x,sim){
+ const g=x.createLinearGradient(0,0,0,CVH);g.addColorStop(0,'#2b2347');g.addColorStop(.86,'#211a3a');g.addColorStop(.861,'#18122c');g.addColorStop(1,'#120d22');x.fillStyle=g;x.fillRect(0,0,CVW,CVH);
+ x.fillStyle='#ffffff10';x.strokeStyle='#ffffff38';x.lineWidth=3;x.lineJoin='round';
+ const R=(a,b,c,d)=>{x.beginPath();x.roundRect(a,b,c,d,4);x.fill();x.stroke()},Lp=(...p)=>{x.beginPath();x.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)x.lineTo(p[i],p[i+1]);x.stroke()};
+ if(sim.props==='chair'){R(118,392,118,12);Lp(126,404,126,566);Lp(228,404,228,566);Lp(122,392,112,300)}
+ if(sim.props==='counter'){R(360,400,120,14);Lp(372,414,372,566)}
+ if(sim.props==='box'){R(118,418,86,148)}
+ if(sim.props==='bench'){R(140,444,130,12);Lp(150,456,150,566);Lp(260,456,260,566)}
+ if(sim.cab){const u=sim.cab[0];x.fillStyle='#5b6460';x.beginPath();x.roundRect(u[0]-22,u[1]-14,44,26,5);x.fill();x.fillStyle='#c4a8ff';x.fillRect(u[0]-16,u[1]-8,12,9);
+  x.strokeStyle='#ff8a4c';x.lineWidth=2.5;Lp(u[0],u[1],sim.cab[1][0],sim.cab[1][1])}
+ const P=sim.P,limb=(i,j,w,c)=>{if(P[i][2]&&P[j][2]){x.strokeStyle=c;x.lineWidth=w;x.lineCap='round';Lp(P[i][0],P[i][1],P[j][0],P[j][1])}};
+ for(const far of[1,0]){const c=far?'#77708f':'#d9d4e6';for(const[i,j]of BONES){const fa=P[i][2]<.6||P[j][2]<.6;if(fa===!!far&&!(i===11&&j===12)&&!(i===23&&j===24))limb(i,j,far?20:22,c)}
+  if(!far){limb(11,23,30,c);limb(12,24,30,c);limb(11,12,26,c);limb(23,24,26,c)}}
+ const ear=P[7][2]>.6?P[7]:P[8];x.fillStyle='#d9d4e6';x.beginPath();x.arc(ear[0]+(P[0][0]-ear[0])*.35,ear[1]-6,25,0,7);x.fill();
+}
+function drawOverlay(x,P,E,run){
+ const col=E&&E.st==='move'?(E.r.f.length?'#ff6b5e':'#34d399'):'#c4a8ff';
+ if(P){x.lineWidth=4;x.lineCap='round';x.strokeStyle=col;
+  for(const[i,j]of BONES)if(P[i][2]>.5&&P[j][2]>.5){x.globalAlpha=Math.min(P[i][2],P[j][2])>.8?1:.45;x.beginPath();x.moveTo(P[i][0],P[i][1]);x.lineTo(P[j][0],P[j][1]);x.stroke()}
+  x.globalAlpha=1;x.fillStyle='#fff';for(const i of[0,11,12,13,14,15,16,23,24,25,26,27,28])if(P[i][2]>.8){x.beginPath();x.arc(P[i][0],P[i][1],5,0,7);x.fill()}}
+ x.font='600 22px ui-rounded,-apple-system,system-ui,sans-serif';x.textBaseline='middle';
+ if(E&&E.m&&E.v!=null){const j=E.m.j,t=Math.round(E.v)+(E.c.u||'°');x.fillStyle='#000a';const w=x.measureText(t).width+18;x.beginPath();x.roundRect(j[0]+16,j[1]-36,w,32,16);x.fill();x.fillStyle=col;x.fillText(t,j[0]+25,j[1]-20)}
+ const pill=(t,X,Y,bg,fg)=>{const w=x.measureText(t).width+24;x.fillStyle=bg;x.beginPath();x.roundRect(X,Y,w,36,18);x.fill();x.fillStyle=fg;x.fillText(t,X+12,Y+19);return w};
+ if(E)pill(`Rep ${E.n}${E.n?` · ${E.good} good`:''}`,14,14,'#000a','#fff');
+ if(run&&run.rec&&run.mr){const s=(performance.now()-run.rs)/1000;pill('● '+mmss(s),CVW-108,14,'#000a','#ff6b5e')}
+ if(E&&!E.m){x.textAlign='center';x.fillStyle='#000b';x.beginPath();x.roundRect(60,CVH/2-28,CVW-120,56,14);x.fill();x.fillStyle='#fff';x.fillText(VIEWN[E.view]==='Side view'?'Turn side-on and step into view':'Face the camera, step into view',CVW/2,CVH/2);x.textAlign='left'}
+ if(run&&run.cue&&performance.now()<run.cue.until){x.font='600 26px ui-rounded,-apple-system,system-ui,sans-serif';const t=run.cue.txt,w=Math.min(CVW-28,x.measureText(t).width+40);x.textAlign='center';
+  x.fillStyle=run.cue.ok?'#157f45e6':'#b42318e6';x.beginPath();x.roundRect((CVW-w)/2,CVH-78,w,52,26);x.fill();x.fillStyle='#fff';x.fillText(t,CVW/2,CVH-51);x.textAlign='left'}
+}
+
+/* ---------- Form check: voice ---------- */
+const VO={last:0,tts:null,bad:false};
+(window.claude&&claude.use?claude.use('tts'):Promise.resolve(null)).then(t=>{VO.tts=t}).catch(()=>{});
+function say(txt,force){
+ const now=performance.now();if(!force&&now-VO.last<2500)return;VO.last=now;
+ if(!VO.bad&&'speechSynthesis' in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=1.08;u.onerror=ev=>{if(ev.error!=='interrupted'&&ev.error!=='canceled'){VO.bad=true;if(VO.tts)VO.tts.speak(txt).catch(()=>{})}};speechSynthesis.speak(u);return}catch(e){VO.bad=true}}
+ if(VO.tts)VO.tts.speak(txt,{rate:1.15}).catch(()=>{})}
+function unlockVoice(){try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+
+/* ---------- Form check: MediaPipe ---------- */
+const MP={st:'idle',pl:null,p:null,msg:'',subs:new Set()};
+const mpNote=()=>MP.subs.forEach(f=>f());
+function loadMP(){
+ if(MP.p)return MP.p;MP.st='loading';MP.msg='Loading pose model…';mpNote();
+ MP.p=(async()=>{
+  if(!window.Vision)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.js';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('MediaPipe script blocked'));document.head.appendChild(s)});
+  const V=window.Vision;let local=null;
+  try{const r=await fetch('mp/pose_landmarker_lite.b64.txt');if(r.ok){const t=(await r.text()).trim(),bin=atob(t);local=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)local[i]=bin.charCodeAt(i)}}catch(e){}
+  const tries=[...(local?[['mp',local]]:[]),['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm','https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task']];let err;
+  for(const[w,mdl]of tries)for(const dg of['GPU','CPU']){try{const fs=await V.FilesetResolver.forVisionTasks(w);
+   MP.pl=await V.PoseLandmarker.createFromOptions(fs,{baseOptions:{...(typeof mdl==='string'?{modelAssetPath:mdl}:{modelAssetBuffer:mdl.slice()}),delegate:dg},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
+   MP.st='ready';MP.msg=`Pose model ready (MediaPipe, ${dg}).`;mpNote();return MP.pl}catch(e){err=e}}
+  throw err||new Error('failed')})().catch(e=>{MP.st='fail';MP.msg='Pose model could not load here, so the demo camera is used. ('+String(e&&e.message||e).slice(0,80)+')';MP.p=null;mpNote();return null});
+ return MP.p}
+
+/* ---------- Form check: a run (camera, video file or demo camera) ---------- */
+const RECM=typeof MediaRecorder!=='undefined'?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
+function FormRun(o){
+ const R={...o,E:null,T:null,cue:null,log:[],res:[],stop:false,raf:0,mr:null,chunks:[],t0:performance.now(),rs:0,lastP:null,sm:null,vid:null,stream:null,mpT:0};
+ const x=o.cv.getContext('2d');
+ R.setEx=(id,view)=>{R.id=id;R.view=view||views(id)[0];R.E=mkEng(R.id,R.view,{cue:(t,ok)=>R.say(t,ok),rep:(r,said)=>{R.res.push(r.ok);
+   R.log.push({t:R.now(),txt:r.ok?`Rep ${r.n} good`:`Rep ${r.n}: ${r.f.join(', ')}`,ok:r.ok,ex:exById(R.id).n,rep:r.n});
+   if(r.ok)R.say('Good rep',true,true);else if(!said)R.say(r.f[0],false,false,true);o.onRep&&o.onRep(r)}});
+  R.T=mkTL(R.id,R.view,R.mist);R.t0=performance.now();o.onStat&&o.onStat()};
+ R.now=()=>R.mr?(performance.now()-R.rs)/1000:(performance.now()-R.t0)/1000;
+ R.say=(txt,ok,soft,nolog)=>{R.cue={txt,ok,until:performance.now()+1800};if(!soft&&!nolog)R.log.push({t:R.now(),txt,ok:false,ex:exById(R.id).n,rep:R.E.n+1});
+  if(R.voice&&(!soft||performance.now()-VO.last>2600))say(soft?'Good':txt);o.onCue&&o.onCue(txt,ok)};
+ R.setEx(o.id,o.view);
+ async function startSrc(){
+  if(R.src==='cam'){try{R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.srcObject=R.stream;await R.vid.play();R.mirror=true}
+   catch(e){R.src='demo';R.note='Camera is blocked here (the preview frame does not allow it). Showing the demo camera instead. Open the app in a phone browser to use your camera, or pick a video file.'}}
+  if(R.src==='file'){R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.src=URL.createObjectURL(R.file);R.vid.onended=()=>{R.ended=1;o.onEnd&&o.onEnd()};try{await R.vid.play()}catch(e){R.src='demo';R.note='That video could not be played here.'}}
+  if(R.src!=='demo'){const pl=await loadMP();if(!pl){R.src='demo';R.note=MP.msg;R.stopSrc()}}
+  o.onStat&&o.onStat()}
+ R.stopSrc=()=>{if(R.stream)R.stream.getTracks().forEach(t=>t.stop());if(R.vid){R.vid.pause();if(R.src==='file')URL.revokeObjectURL(R.vid.src)}R.stream=null};
+ function frame(){
+  if(R.stop)return;const now=performance.now();let P=null,t=(now-R.t0)/1000;
+  if(R.src==='demo'){const s=R.simE?R.simE():tlAt(R.T,t);if(R.simE)t=s.t;const sm=simPose(R.id,R.view,s.e,s.f,o.dev);drawScene(x,sm);P=sm.P}
+  else if(R.vid&&R.vid.readyState>=2){const vw=R.vid.videoWidth,vh=R.vid.videoHeight,sc=Math.max(CVW/vw,CVH/vh),w=vw*sc,h=vh*sc;
+   x.save();if(R.mirror){x.translate(CVW,0);x.scale(-1,1)}x.drawImage(R.vid,(CVW-w)/2,(CVH-h)/2,w,h);x.restore();
+   if(MP.pl){const ts=Math.max(R.mpT+1,now);R.mpT=ts;try{const res=MP.pl.detectForVideo(o.cv,ts),lm=res.landmarks&&res.landmarks[0];
+    if(lm){const raw=lm.map(p=>[p.x*CVW,p.y*CVH,p.visibility==null?1:p.visibility]);R.sm=R.sm?R.sm.map((q,i)=>[q[0]+(raw[i][0]-q[0])*.55,q[1]+(raw[i][1]-q[1])*.55,raw[i][2]]):raw;P=R.sm}else R.sm=null}catch(e){}}}
+  else{x.fillStyle='#17112e';x.fillRect(0,0,CVW,CVH)}
+  if(P&&(!R.paused||!R.paused()))feed(R.E,P,t);else if(!P)R.E.m=null;
+  drawOverlay(x,P,R.E,R);R.lastP=P;R.raf=requestAnimationFrame(frame)}
+ R.start=async()=>{await startSrc();if(R.rec&&RECM&&o.cv.captureStream){try{R.mr=new MediaRecorder(o.cv.captureStream(30),{mimeType:RECM,videoBitsPerSecond:1500000});R.chunks=[];R.mr.ondataavailable=ev=>{if(ev.data.size)R.chunks.push(ev.data)};R.mr.start(1000);R.rs=performance.now()}catch(e){R.mr=null}}
+  if(R.src==='cam'&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>R.wl=w).catch(()=>{});R.raf=requestAnimationFrame(frame);o.onStat&&o.onStat()};
+ R.end=()=>new Promise(done=>{R.stop=true;cancelAnimationFrame(R.raf);R.stopSrc();if(R.wl)R.wl.release().catch(()=>{});
+  const thumb=(()=>{try{const c=document.createElement('canvas');c.width=90;c.height=120;c.getContext('2d').drawImage(o.cv,0,0,90,120);return c.toDataURL('image/jpeg',.6)}catch(e){return ''}})();
+  const meta={dur:R.mr?(performance.now()-R.rs)/1000:R.now(),log:R.log,res:R.res,thumb};
+  if(!R.mr||R.mr.state==='inactive')return done({...meta,blob:null});
+  R.mr.onstop=()=>done({...meta,blob:new Blob(R.chunks,{type:RECM.split(';')[0]})});try{R.mr.stop()}catch(e){done({...meta,blob:null})}});
+ return R}
+
+/* ---------- Form videos: stored on the phone, auto-deleted ---------- */
+const VD={list:[],db:null,keep:14,ready:false};
+try{VD.keep=+localStorage.getItem('pr-keep')||14}catch(e){}
+const idbReq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+async function vdbInit(){
+ try{const r=indexedDB.open('portarehab-form',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});VD.db=await idbReq(r);
+  const all=await idbReq(VD.db.transaction('v').objectStore('v').getAll());VD.list=all;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){VD.db=null}
+ if(!VD.list.some(v=>v.sample))VD.list.push(...seedVideos());VD.ready=true;purge();if(!$('form').hidden)form()}
+const vput=v=>{if(VD.db&&!v.sample)try{VD.db.transaction('v','readwrite').objectStore('v').put(v)}catch(e){}};
+const vdel=v=>{VD.list=VD.list.filter(x=>x!==v);if(VD.db&&!v.sample)try{VD.db.transaction('v','readwrite').objectStore('v').delete(v.id)}catch(e){}};
+const expires=v=>v.date+VD.keep*864e5;
+function purge(){for(const v of[...VD.list])if(!v.keep&&expires(v)<Date.now())vdel(v)}
+const DAY=864e5,fmtD=t=>new Date(t).toLocaleDateString('en-CA',{month:'short',day:'numeric'}),fmtDT=t=>new Date(t).toLocaleString('en-CA',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function seedVideos(){
+ const mk=(id,view,reps,ago,kind,title)=>{const T=mkTL(id,view,false,reps),E=mkEng(id,view,{cue:(t)=>log.push({t:tt,txt:t,ok:false,ex:exById(id).n,rep:E.n+1}),rep:(r,s)=>{log.push({t:tt,txt:r.ok?`Rep ${r.n} good`:`Rep ${r.n}: ${r.f.join(', ')}`,ok:r.ok,ex:exById(id).n,rep:r.n});res.push(r.ok)}}),log=[],res=[];
+  let tt=0;const dur=reps.reduce((a,f)=>a+tlLen(f),0);for(;tt<dur;tt+=1/30){const s=tlAt(T,tt);feed(E,simPose(id,view,s.e,s.f,kind==='session').P,tt)}
+  return{id:'s'+id+ago,sample:{id,view,reps,dev:kind==='session'},kind,title,date:Date.now()-ago*DAY-3*36e5,dur,log,res,keep:false,thumb:''}};
+ return[mk('sq','side',[[],['lean'],[],['short'],[],['heel']],1,'practice','Cable squat to box'),mk('kx','side',[[],[],['fast'],[],['thigh'],[],[]],3,'session','Knee session: seated knee extension'),mk('er','front',[[],['abd'],[],[],['shrug']],VD.keep-2,'practice','External rotation at side')]}
+
+/* ---------- Form tab: practise any exercise, and saved videos ---------- */
+const FM={seg:'practice',pr:null,mist:true,voice:true,rec:true,src:'demo',view:{}};
+MP.subs.add(()=>{const s=$('mpSt');if(s)s.textContent=mpLine();const p=$('pStat');if(p&&FM.pr)p.textContent=prStat()});
+const mpLine=()=>MP.st==='idle'?'Pose model loads when you first use the camera or a video.':MP.msg;
+function form(){
+ const n=VD.list.length,grp=(k)=>P[k].ex.map(e=>`<li><button class="exrow" data-px="${e.id}"><span class="thumb">${glyph(e,40)}</span><span class="t" style="flex:1"><b>${e.n}</b><span class="dt">${views(e.id).map(v=>VIEWN[v]).join(' or ')}</span></span>${ic('chev','','chev')}</button></li>`).join('');
+ $('form').innerHTML=`<header class="lt"><h1>Form</h1></header>
+ <div class="seg" id="fSeg" role="group" aria-label="Form section" style="margin-top:10px"><button data-s="practice" aria-pressed="${FM.seg==='practice'}">Practice</button><button data-s="videos" aria-pressed="${FM.seg==='videos'}">Videos${n?` (${n})`:''}</button></div>
+ ${FM.seg==='practice'?`
+ <div class="note" style="margin-top:14px">${ic('cam')}<p><b>Practise form without the unit.</b> Pick an exercise, prop your phone up, and the camera checks each rep and calls out fixes. Tracking runs on your phone.</p></div>
+ <h3 class="sh">Knee</h3><ul class="list fx">${grp('knee')}</ul>
+ <h3 class="sh">Shoulder</h3><ul class="list fx">${grp('sh')}</ul>
+ <p class="fn" id="mpSt">${esc(mpLine())}</p>
+ <p class="fn">Form rules come from published physio guidance. They're a guide, not a clinical measurement, so follow your physiotherapist's limits.</p>`:`
+ <div class="card" style="padding:12px 16px;margin-top:14px"><b style="font-weight:500">Keep videos for</b><div class="seg" id="kSeg" style="margin-top:8px">${[7,14,30].map(d=>`<button data-k="${d}" aria-pressed="${VD.keep===d}">${d} days</button>`).join('')}</div>
+ <p class="sub" style="font-size:14px;margin-top:8px">Older videos delete themselves to save space, unless you tap Keep. Videos stay on this phone until you share them.</p></div>
+ ${n?`<ul class="list" id="vList">${VD.list.slice().sort((a,b)=>b.date-a.date).map(v=>{const g=v.res.filter(Boolean).length,left=Math.ceil((expires(v)-Date.now())/DAY);return `<li><button class="exrow" data-v="${esc(v.id)}"><span class="vth">${v.thumb?`<img src="${v.thumb}" alt="">`:glyph(exById(v.sample?v.sample.id:'kx'),40)}<i>${mmss(v.dur)}</i></span><span class="t" style="flex:1"><b>${esc(v.title)}</b><span>${fmtDT(v.date)}</span><span class="one">${v.res.length?`${g} of ${v.res.length} reps good`:'No reps counted'} · ${v.keep?'Kept':left<=2?`<em style="color:var(--amb);font-style:normal">Deletes in ${left} day${left===1?'':'s'}</em>`:`Deletes ${fmtD(expires(v))}`}</span></span>${ic('chev','','chev')}</button></li>`}).join('')}</ul>`:`<div class="empty"><p class="sub">No videos yet. Turn on Form check in a session, or record in Practice.</p></div>`}
+ <p class="fn">Sample videos are replays of the demo camera.</p>`}`;
+ $('fSeg').onclick=e=>{const b=e.target.closest('button');if(b){FM.seg=b.dataset.s;form()}};
+ if($('kSeg'))$('kSeg').onclick=e=>{const b=e.target.closest('button');if(b){VD.keep=+b.dataset.k;try{localStorage.setItem('pr-keep',VD.keep)}catch(_){}purge();form()}};
+ $('form').querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>openPrac(b.dataset.px));
+ $('form').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>videoSheet(VD.list.find(v=>v.id===b.dataset.v)));
+}
+let pid='kx';
+function prStat(){const r=FM.pr;if(!r)return FM.src==='demo'?'Demo camera: a simulated person, so you can see how feedback works.':FM.src==='cam'?'Uses the front camera. Nothing leaves your phone.':'Pick a video of yourself doing the exercise.';
+ return r.note||(r.src==='demo'?'Demo camera running.':MP.st==='ready'?MP.msg:MP.msg||'Starting camera…')}
+function openPrac(id){pid=id;$('prac').hidden=false;pracUI();$('pGo').focus({preventScroll:true})}
+function pracUI(){
+ const e=exById(pid),v=FM.view[pid]||views(pid)[0],run=FM.pr,E=run&&run.E;
+ $('pTitle').textContent=e.n;$('pSub').textContent=`${VIEWN[v]} · Practice`;
+ $('pPlace').textContent=FX[pid].place;
+ $('pVw').innerHTML=views(pid).length>1?views(pid).map(x=>`<button data-vw="${x}" aria-pressed="${v===x}">${VIEWN[x]}</button>`).join(''):'';$('pVw').hidden=views(pid).length<2;
+ for(const b of $('pSrc').children)b.setAttribute('aria-pressed',b.dataset.src===FM.src);
+ $('pMist').checked=FM.mist;$('pVoice').checked=FM.voice;$('pRec').checked=FM.rec;$('pMistR').hidden=FM.src!=='demo';
+ $('pN').textContent=E?E.n:0;$('pG').textContent=E?E.good:0;$('pA').textContent=E&&E.m&&E.v!=null?Math.round(E.v)+(E.c.u||'°'):'–';$('pAL').textContent=FX[pid].v[v].lbl;
+ const last=E&&E.last;$('pChk').innerHTML=checksOf(pid,v).map(([k,cue])=>{const st=!last?'':last.k.includes(k)?'bad':'ok';return `<li class="${st}"><i></i>${esc(cue)}</li>`}).join('');
+ $('pGo').innerHTML=ic(run?'stopsq':'play');$('pGo').setAttribute('aria-label',run?'Stop':'Start');$('pGo').classList.toggle('on',!!run);
+ $('pStat').textContent=prStat();
+ for(const el of $('prac').querySelectorAll('.pset button,.pset input'))el.disabled=!!run;
+ if(!run){const x=$('pCv').getContext('2d'),s=simPose(pid,v,0,[],false);drawScene(x,s);drawOverlay(x,s.P,null,null)}
+}
+$('pVw').onclick=e=>{const b=e.target.closest('button');if(b&&!FM.pr){FM.view[pid]=b.dataset.vw;pracUI()}};
+$('pSrc').onclick=e=>{const b=e.target.closest('button');if(!b||FM.pr)return;FM.src=b.dataset.src;if(FM.src==='file'){$('pFile').value='';$('pFile').click()}else if(FM.src==='cam')loadMP();pracUI()};
+$('pFile').onchange=()=>{if($('pFile').files[0]){loadMP();pracStart()}else{FM.src='demo';pracUI()}};
+$('pMist').onchange=e=>{FM.mist=e.target.checked};$('pVoice').onchange=e=>{FM.voice=e.target.checked};$('pRec').onchange=e=>{FM.rec=e.target.checked};
+function pracStart(){
+ if(FM.src==='file'&&!$('pFile').files[0]){$('pFile').click();return}
+ unlockVoice();const v=FM.view[pid]||views(pid)[0];
+ FM.pr=FormRun({cv:$('pCv'),id:pid,view:v,src:FM.src,file:$('pFile').files[0],mist:FM.mist,voice:FM.voice,rec:FM.rec,dev:false,onRep:pracUI,onStat:pracUI,onEnd:()=>pracStop()});
+ FM.pr.start();FM.tick=setInterval(()=>{if(FM.pr){const E=FM.pr.E;$('pA').textContent=E.m&&E.v!=null?Math.round(E.v)+(E.c.u||'°'):'–'}},200);pracUI()}
+async function pracStop(){const r=FM.pr;if(!r)return;FM.pr=null;clearInterval(FM.tick);const out=await r.end();
+ if(r.rec&&(out.blob||r.src==='demo')&&out.dur>3)saveVideo(r,out,'practice',exById(r.id).n);pracUI();
+ if(r.rec&&out.dur>3)$('pStat').textContent=out.blob?'Saved to Form > Videos.':'Saved the cue log to Form > Videos. This browser can’t record video.'}
+$('pGo').onclick=()=>FM.pr?pracStop():pracStart();
+$('pClose').onclick=()=>{pracStop();$('prac').hidden=true;form()};
+$('pHelp').onclick=()=>demoSheet(exById(pid));
+function saveVideo(r,out,kind,title){
+ const v={id:'v'+Date.now(),kind,title,date:Date.now(),dur:out.dur,log:out.log,res:out.res,thumb:out.thumb,keep:false,blob:out.blob,mime:out.blob?out.blob.type:''};
+ if(!out.blob&&r.src==='demo'&&!r.simE)v.sample={id:r.id,view:r.view,reps:r.T.reps.slice(),dev:false};
+ VD.list.push(v);vput(v);return v}
+
+/* video player sheet with cue markers */
+let VP=null;
+function videoSheet(v){
+ if(!v)return;const g=v.res.filter(Boolean).length,can=!!v.blob;
+ sheet(`<div class="vp"><div class="vpbox">${can?`<video id="vpV" playsinline preload="metadata"></video>`:v.sample?`<canvas id="vpC" width="${CVW}" height="${CVH}"></canvas>`:`<div class="empty"><p class="sub" style="color:#c9c3dd">This browser couldn't record video. The cue log is below.</p></div>`}</div>
+  <div class="vbar"><button class="vpp" id="vpP" aria-label="Play">${ic('play')}</button><div class="mk" id="vpT" role="slider" tabindex="0" aria-label="Video position" aria-valuemin="0" aria-valuemax="${Math.round(v.dur)}">${v.log.map(c=>`<b class="${c.ok?'g':'r'}" style="left:${(c.t/v.dur*100).toFixed(2)}%"></b>`).join('')}<i id="vpK"></i></div><span class="vtime num" id="vpTm">0:00 / ${mmss(v.dur)}</span></div></div>
+ <h2 style="margin-top:14px">${esc(v.title)}</h2><p class="sub" style="font-size:14px;margin-top:4px">${fmtDT(v.date)} · ${mmss(v.dur)} · ${v.res.length?`${g} of ${v.res.length} reps good`:'no reps counted'}</p>
+ <label class="sw" style="margin-top:8px"><span class="t"><b style="font-weight:500">Keep this video</b><span>${v.keep?'Won’t be deleted automatically':`Deletes automatically on ${fmtD(expires(v))}`}</span></span><input type="checkbox" id="vpKeep" ${v.keep?'checked':''}></label>
+ <h3 style="margin:12px 0 4px">Marked moments</h3>
+ <ul class="list cues" id="vpL">${v.log.length?v.log.map((c,i)=>`<li><button data-t="${c.t}" class="exrow"><span class="num tm">${mmss(c.t)}</span><i class="${c.ok?'g':'r'}"></i><span class="t" style="flex:1"><b>${esc(c.txt)}</b>${v.kind==='session'?`<span>${esc(c.ex)}</span>`:''}</span></button></li>`).join(''):'<li><span class="sub">No cues in this video.</span></li>'}</ul>
+ <div style="display:grid;gap:8px;margin-top:14px"><button class="btn tint" id="vpSave">${ic('down','width:20px;height:20px')}Save to Photos</button><button class="btn pri" id="vpSend">${ic('mail','width:20px;height:20px')}Send to physio</button></div>
+ <p class="fn" id="vpMsg" style="min-height:18px"></p>
+ <button class="btn" id="vpDel" style="color:var(--red);margin-top:2px">Delete video</button>`,()=>{if(VP){VP.stop=1;cancelAnimationFrame(VP.raf);if(VP.url)URL.revokeObjectURL(VP.url)}VP=null});
+ VP={t:0,play:false,raf:0,stop:0};const st=VP;let last=performance.now(),E=null,rT=0;
+ const V=$('vpV'),C=$('vpC');
+ if(V){st.url=URL.createObjectURL(v.blob);V.src=st.url;V.onplay=()=>{st.play=true;ui()};V.onpause=()=>{st.play=false;ui()};V.ontimeupdate=()=>{st.t=V.currentTime;ui()}}
+ const T=v.sample?mkTL(v.sample.id,v.sample.view,false,v.sample.reps.slice()):null;
+ const render=()=>{if(!C)return;if(!E||st.t<rT){E=mkEng(v.sample.id,v.sample.view,{cue:()=>{},rep:()=>{}});rT=0}
+  let s;for(;rT<=st.t;rT+=1/30){s=tlAt(T,rT);const sm=simPose(v.sample.id,v.sample.view,s.e,s.f,v.sample.dev);feed(E,sm.P,rT)}
+  const sm=simPose(v.sample.id,v.sample.view,tlAt(T,st.t).e,tlAt(T,st.t).f,v.sample.dev),x=C.getContext('2d');drawScene(x,sm);const cc=v.log.filter(c=>c.t<=st.t&&st.t-c.t<1.8).pop();
+  drawOverlay(x,sm.P,E,{cue:cc?{txt:cc.ok?'Good rep':cc.txt.replace(/^Rep \d+: /,''),ok:cc.ok,until:performance.now()+1}:null})};
+ const ui=()=>{$('vpK').style.left=(st.t/v.dur*100).toFixed(2)+'%';$('vpTm').textContent=`${mmss(st.t)} / ${mmss(v.dur)}`;$('vpP').innerHTML=ic(st.play?'pause':'play');$('vpP').setAttribute('aria-label',st.play?'Pause':'Play');$('vpT').setAttribute('aria-valuenow',Math.round(st.t))};
+ const seek=t=>{st.t=clamp(t,0,v.dur);if(V)V.currentTime=st.t;render();ui()};
+ const loop=now=>{if(st.stop)return;const dt=(now-last)/1000;last=now;if(C&&st.play){st.t+=dt;if(st.t>=v.dur){st.t=v.dur;st.play=false}render();ui()}st.raf=requestAnimationFrame(loop)};
+ if(C){render();st.raf=requestAnimationFrame(loop)}ui();
+ $('vpP').onclick=()=>{if(V){V.paused?V.play():V.pause()}else if(C){if(st.t>=v.dur)st.t=0;st.play=!st.play;ui()}};
+ $('vpT').onclick=e=>{const r=$('vpT').getBoundingClientRect();seek((e.clientX-r.left)/r.width*v.dur)};
+ $('vpT').onkeydown=e=>{if(e.key==='ArrowRight')seek(st.t+2);if(e.key==='ArrowLeft')seek(st.t-2)};
+ $('vpL').onclick=e=>{const b=e.target.closest('[data-t]');if(b)seek(Math.max(0,+b.dataset.t-1.5))};
+ $('vpKeep').onchange=e=>{v.keep=e.target.checked;vput(v);e.target.closest('.sw').querySelector('.t span').textContent=v.keep?'Won’t be deleted automatically':`Deletes automatically on ${fmtD(expires(v))}`;form()};
+ const msg=t=>{$('vpMsg').textContent=t};
+ $('vpSave').onclick=async()=>{
+  if(!v.blob){msg('This is a sample replay, so there is no video file to save. Record a session or practice to save one.');return}
+  const ext=v.mime.includes('mp4')?'mp4':'webm',name=`PortaRehab-${v.title.replace(/[^a-z0-9]+/gi,'-')}-${new Date(v.date).toISOString().slice(0,10)}.${ext}`,file=new File([v.blob],name,{type:v.mime});
+  try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:v.title});msg('Opened the share sheet. Choose Save Video to add it to Photos.');return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{const dl=window.claude&&claude.use?await claude.use('downloads'):null;if(dl){await dl.save({filename:name,data:v.blob});msg('Saved. On a phone, move it to Photos from Files.');return}}catch(e){}
+  msg('Saving needs the share sheet, which this preview can’t open. In the installed app this opens Save Video.')};
+ $('vpSend').onclick=()=>physioVideoSheet(v);
+ $('vpDel').onclick=()=>{vdel(v);closeSheet();form()};
+}
+function physioVideoSheet(v){
+ if(VP){VP.stop=1;cancelAnimationFrame(VP.raf)}
+ const bad=v.log.filter(c=>!c.ok&&!/^Rep \d+:/.test(c.txt)).length;
+ sheet(`<h2>Send to physiotherapist</h2><div class="mail" style="margin-top:12px"><div class="row"><span>To</span><span>${esc(S.share.to)}</span></div><div class="row"><span>Subject</span><span>Chris: form video, ${esc(v.title.toLowerCase())}</span></div><div class="row" style="align-items:flex-start"><span>Attached</span><span>${ic('cam','width:18px;height:18px;display:inline;vertical-align:-3px')} Video, ${mmss(v.dur)}, with ${v.log.length} marked moments${bad?` (${bad} form cues)`:''}</span></div></div>
+ <label class="field">Note<input id="pvN" value="Could you check my form on this one?" autocomplete="off"></label>
+ <p class="sub" style="font-size:14px;margin-top:10px">Your physio gets a private link that expires in 30 days. The timestamps and cues are included.</p>
+ <button class="btn pri" id="pvS" style="margin-top:16px">Send</button><button class="btn" id="pvC" style="margin-top:6px;color:var(--pri)">Cancel</button>`);
+ $('pvS').onclick=()=>{S.share.sent.unshift(['Today','Form video: '+v.title]);v.keep=true;vput(v);closeSheet();sharing();form();videoSheet(v);setTimeout(()=>{const m=$('vpMsg');if(m)m.textContent='Added to Sharing and kept, so it won’t auto-delete. Nothing is sent from this concept.'},0)};
+ $('pvC').onclick=()=>videoSheet(v)}
+
+/* ---------- Session: form check toggle ---------- */
+const FS={on:false,src:'demo',voice:true,rec:true,run:null,res:{},rk:null,rf:[],asked:false};
+function fsSimE(){const e=S.rest>0?0:S.ph===0?ease(S.pt/DUR[0]):S.ph===1?1:1-ease(S.pt/DUR[2]),k=S.e*1e4+S.set*100+S.rep;
+ if(k!==FS.rk){FS.rk=k;const fl=simFaults(cur().id,views(cur().id)[0]).filter(q=>q!=='fast'&&q!=='hold');FS.rf=(S.rep===0&&S.set===0)||Math.random()>.3?[]:[fl[Math.floor(Math.random()*fl.length)]]}
+ return{e,f:FS.rf,t:S.t}}
+function fsStart(){if(FS.run)return;unlockVoice();FS.res[cur().id]=[];
+ FS.run=FormRun({cv:$('rCv'),id:cur().id,src:FS.src,voice:FS.voice,rec:FS.rec,dev:true,simE:FS.src==='demo'?fsSimE:null,paused:()=>FS.src==='demo'&&!S.run,
+  onRep:r=>{(FS.res[cur().id]=FS.res[cur().id]||[]).push(r.ok);syncRun()},onCue:(t,ok)=>{FS.cueT=performance.now()+1800;$('rCue').textContent=t;$('rCue').className='cue '+(ok?'ok':'bad')},
+  onStat:()=>{const r=FS.run;$('rCamSt').textContent=r&&r.note?r.note:r&&r.src==='demo'?'Demo camera, synced to the unit. Turn on the camera from a phone browser.':MP.st==='ready'?'Camera on. Video stays on this phone.':'Starting camera…';if(r&&r.src==='demo'&&FS.src!=='demo'){FS.src='demo';r.simE=fsSimE}}});
+ FS.run.start()}
+async function fsEnd(){const r=FS.run;if(!r)return null;FS.run=null;const out=await r.end();
+ if(r.rec&&out.dur>3&&(out.blob||out.log.length)){const d=D(),v=saveVideo(r,out,'session',`${d.Name} session`);v.title=`${d.Name} session: ${[...new Set(out.log.map(c=>c.ex))].length||1} exercise${[...new Set(out.log.map(c=>c.ex))].length>1?'s':''}`;vput(v);return v}return null}
+function fsSync(){const on=FS.on;$('run').classList.toggle('fc',on);$('rCamBox').hidden=!on;$('fcT').checked=on;if(!on)$('rCue').className='cue'}
+$('fcT').onchange=e=>{FS.on=e.target.checked;if(FS.on&&!FS.asked){FS.asked=true;fcSheet()}else{if(FS.on)fsStart();else fsEnd().then(v=>{if(v){S.msg=1;$('rCue').textContent='Form video saved to Form > Videos.'}})}fsSync()};
+function fcSheet(){const e=cur(),was=S.run;if(was)pause();
+ const draw=()=>sheet(`<h2>Form check</h2><p class="sub" style="margin-top:4px">The camera watches each rep and tells you if it was good, with short spoken cues. The session is recorded so you can rewatch it.</p>
+ <div class="card" style="margin-top:14px"><p class="over">Set up your phone for ${esc(e.n.toLowerCase())}</p><p>${esc(FX[e.id].place)}</p></div>
+ <div class="seg" id="fcSrc" style="margin:4px 0 10px">${[['cam','Use camera'],['demo','Demo camera']].map(([k,l])=>`<button data-k="${k}" aria-pressed="${FS.src===k}">${l}</button>`).join('')}</div>
+ <div class="card" style="padding:2px 16px"><label class="sw"><span class="t"><b style="font-weight:500">Spoken cues</b><span>Short cues, at most one every 2.5 seconds</span></span><input type="checkbox" id="fcV" ${FS.voice?'checked':''}></label>
+ <label class="sw"><span class="t"><b style="font-weight:500">Record session</b><span>Saved in Form, deleted after ${VD.keep} days</span></span><input type="checkbox" id="fcR" ${FS.rec?'checked':''}></label></div>
+ <button class="btn pri" id="fcGo">Turn on form check</button>`,()=>{if(!FS.run)FS.on=false;fsSync();if(was)play()});
+ draw();const bind=()=>{$('fcSrc').onclick=ev=>{const b=ev.target.closest('button');if(b){FS.src=b.dataset.k;if(FS.src==='cam')loadMP();draw();bind()}};
+  $('fcV').onchange=ev=>{FS.voice=ev.target.checked};$('fcR').onchange=ev=>{FS.rec=ev.target.checked};$('fcGo').onclick=()=>{FS.on=true;fsStart();closeSheet()}};bind()}
+
 /* ---------- Routing ---------- */
-function render(){today();plan();progress();sharing();if(!$('coach').hidden||!$('coach').innerHTML)coach()}
+function render(){today();plan();progress();sharing();form();if(!$('coach').hidden||!$('coach').innerHTML)coach()}
 function route(){
- const h=location.hash.slice(1),v=['today','plan','progress','coach','sharing','session'].includes(h)?h:'today';
- if(v==='session'){if($('run').hidden){$('run').hidden=false;syncRun();$('rPlay').focus({preventScroll:true})}return}
- if(!$('run').hidden){pause();$('run').hidden=true}
+ const h=location.hash.slice(1),v=['today','plan','form','progress','coach','sharing','session'].includes(h)?h:'today';
+ if(v==='session'){if($('run').hidden){$('run').hidden=false;fsSync();syncRun();$('rPlay').focus({preventScroll:true})}return}
+ if(!$('run').hidden){pause();$('run').hidden=true;if(FS.run)fsEnd()}if(!$('prac').hidden&&v!=='form'){pracStop();$('prac').hidden=true}
  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
  for(const a of $('tabs').children){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  render();$('main').scrollTop=v==='coach'?1e6:0;if(v==='progress')requestAnimationFrame(drawChart);
 }
 addEventListener('hashchange',route);
-loadEx();route();
+loadEx();route();vdbInit();
 }
 </script>
 </body>
