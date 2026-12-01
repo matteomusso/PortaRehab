@@ -714,8 +714,16 @@ const canSave=d=>d&&window.FileSystemFileHandle&&'createWritable' in FileSystemF
 const gb=n=>(n/1e9).toFixed(1);
 async function gmCached(){const d=await opfs();if(!d)return null;
  try{const ok=(await (await (await d.getFileHandle(GM.file+'.ok')).getFile()).text()).trim(),f=await (await d.getFileHandle(GM.file)).getFile();return f.size&&String(f.size)===ok?f:null}catch(e){return null}}
-async function gmInit(){
+/* Crash guard: a flag is set while the model starts. If the browser kills the page (out of memory), the flag is
+   still there on the next visit, so the app never starts the model on its own again on this device. */
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const UA=navigator.userAgent,isPhone=!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/iPhone|iPad|iPod|Android|Mobile/i.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const lowMem=()=>isPhone||(navigator.deviceMemory&&navigator.deviceMemory<8);
+async function gmInit(force){
+ if(LS.get('samGemStarting')){LS.set('samGemStarting',null);LS.set('samGemCrashed','1')}
  try{if(!navigator.gpu||!(await navigator.gpu.requestAdapter()))throw 0}catch(e){GM.st='nogpu';return gmUI()}
+ if(!force&&LS.get('samGemCrashed')){GM.st='crashed';return gmUI()}
+ if(!force&&lowMem()&&!LS.get('samGemOK')){GM.st='phone';return gmUI()}
  const f=await gmCached();if(f)return gmLoad(f);
  try{await fetch(GM.url,{method:'HEAD'});GM.st='idle'}catch(e){GM.st='blocked'}gmUI()}
 async function gmDownload(){
@@ -736,11 +744,13 @@ async function gmDownload(){
 async function gmLoad(model){
  GM.st='load';gmUI();
  try{const{Engine}=await import(GM.lib);
-  GM.eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:4096}});GM.st='ready'}
- catch(e){console.error('Gemma',e);GM.st='err';GM.err=`Gemma couldn't start on this device${e&&e.message?' ('+e.message+')':''}. This usually means the phone is low on memory.`}
+  LS.set('samGemStarting',String(Date.now()));
+  GM.eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:2048}});
+  LS.set('samGemStarting',null);LS.set('samGemOK','1');LS.set('samGemCrashed',null);GM.st='ready'}
+ catch(e){LS.set('samGemStarting',null);console.error('Gemma',e);GM.st='err';GM.err=`Gemma couldn't start on this device${e&&e.message?' ('+e.message+')':''}. This usually means the device is low on memory.`}
  gmUI()}
 async function gmForget(){const d=await opfs();if(d)for(const n of[GM.file+'.ok',GM.file])try{await d.removeEntry(n)}catch(e){}
- if(GM.eng)try{await GM.eng.delete()}catch(e){}GM.eng=null;GM.st='idle';gmUI()}
+ if(GM.eng)try{await GM.eng.delete()}catch(e){}GM.eng=null;LS.set('samGemOK',null);LS.set('samGemCrashed',null);GM.st='check';gmUI();gmInit()}
 const gmSub=()=>GM.st==='ready'?'AI physio guide, on this phone':'AI physio guide, built-in answers';
 function gmCard(){const b=(k,t)=>`<button class="lnk" data-gm="${k}">${t}</button>`;
  switch(GM.st){
@@ -749,11 +759,13 @@ function gmCard(){const b=(k,t)=>`<button class="lnk" data-gm="${k}">${t}</butto
   case'idle':return`<p><b>Run Sam privately on this phone.</b> Download Google's Gemma 4 model once (${gb(GM.size)} GB, Wi-Fi recommended). Until then, Sam uses built-in answers.</p><div class="r">${b('dl','Download model')}</div>`;
   case'dl':{const pc=GM.tot?Math.min(100,GM.got/GM.tot*100):0;return`<p>Downloading Gemma 4: ${gb(GM.got)} of ${gb(GM.tot)} GB. Sam uses built-in answers until it's ready.</p><div class="bar" role="progressbar" aria-label="Model download" aria-valuenow="${Math.round(pc)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc.toFixed(1)}%"></i></div><div class="r">${b('stop','Cancel')}</div>`}
   case'blocked':return`<p>Sam can't reach the AI model download from here (you may be offline, or this page blocks downloads), so it uses built-in answers. The on-device version runs at <a href="https://matteomusso.github.io/PortaRehab/#coach" style="color:var(--pri);font-weight:600">matteomusso.github.io/PortaRehab</a>.</p><div class="r">${b('init','Try again')}</div>`;
+  case'phone':return`<p>Sam uses built-in answers on this phone. The on-device Gemma 4 model needs more memory than phone browsers give one web page, and trying it can crash the page. It runs on a laptop or desktop with Chrome or Edge.</p><div class="r">${b('force','Try it anyway')}</div>`;
+  case'crashed':return`<p>Gemma ran out of memory and the page restarted the last time it started here, so Sam is using built-in answers on this device.</p><div class="r">${b('forget','Remove model')}${b('force','Try again')}</div>`;
   case'load':return`<p>Starting Gemma 4 on this phone. This takes a few seconds…</p><div class="bar busy"><i></i></div>`;
   case'ready':return`<p>Sam runs on this phone with Google Gemma 4. Your questions never leave the device.</p><div class="r">${b('forget','Remove model')}</div>`;
   default:return`<p>${esc(GM.err)} Sam uses built-in answers for now.</p><div class="r">${b('retry','Try again')}</div>`}}
 function gmUI(){const c=$('gem');if(c){c.innerHTML=gmCard();c.dataset.st=GM.st}const s=$('samsub');if(s)s.textContent=gmSub()}
-if(document.readyState!=='loading')gmInit();else addEventListener('DOMContentLoaded',gmInit);
+if(document.readyState!=='loading')gmInit();else addEventListener('DOMContentLoaded',()=>gmInit());
 
 const SAM_AV='<span class="av" style="background:var(--brand);color:#fff" aria-hidden="true">S</span>';
 function coach(){
@@ -765,7 +777,7 @@ function coach(){
  <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${m.t?esc(m.t):'<span class="typing"><i></i><i></i><i></i></span>'}</div>`).join('')||`<div class="empty"><p class="sub">Ask anything about your ${d.name} rehab, your exercises or the device. Sam knows your plan and recent sessions.</p></div>`}</div>
  <div class="composer"><div class="qs" id="qs">${[`My ${d.name} hurts during ${d.ex[0].n.toLowerCase()}`,'Am I improving?','Is this load too heavy?','Which mode should I use?','When can I start running?'].map(q=>`<button>${esc(q)}</button>`).join('')}</div>
  <form class="inp" id="cmp"><input id="msgIn" placeholder="Ask Sam" aria-label="Ask Sam" autocomplete="off" ${CH.busy?'disabled':''}><button class="send" aria-label="Send" ${CH.busy?'disabled':''}>${ic('up')}</button></form></div>`;
- $('gem').onclick=e=>{const k=e.target.closest('[data-gm]')?.dataset.gm;if(k==='dl')gmDownload();else if(k==='retry')gmCached().then(f=>f?gmLoad(f):gmDownload());else if(k==='init'){GM.st='check';gmUI();gmInit()}else if(k==='stop'&&GM.ctl)GM.ctl.abort();else if(k==='forget')gmForget()};
+ $('gem').onclick=e=>{const k=e.target.closest('[data-gm]')?.dataset.gm;if(k==='dl')gmDownload();else if(k==='retry')gmCached().then(f=>f?gmLoad(f):gmDownload());else if(k==='init'){GM.st='check';gmUI();gmInit()}else if(k==='force'){LS.set('samGemCrashed',null);GM.st='check';gmUI();gmInit(true)}else if(k==='stop'&&GM.ctl)GM.ctl.abort();else if(k==='forget')gmForget()};
  $('qs').onclick=e=>{const b=e.target.closest('button');if(b&&!CH.busy)ask(b.textContent)};
  $('cmp').onsubmit=e=>{e.preventDefault();const v=$('msgIn').value.trim();if(v&&!CH.busy)ask(v)};
  $('main').scrollTop=1e6;requestAnimationFrame(()=>{$('main').scrollTop=1e6});
