@@ -24,6 +24,12 @@ The live version is at https://matteomusso.github.io/PortaRehab/. The camera onl
 
 The rules the form check uses for each exercise, with sources, are in [docs/form_rules.md](docs/form_rules.md). Version 4.00 tuned the rep counter and the form thresholds on public rehab motion datasets (UI-PRMD, KneE-PAD, with REHAB24-6 as a separate test set). The accuracy for each exercise is in that file, and the test scripts are in [tools/form-eval](tools/form-eval).
 
+## Versions
+
+- **4.00 (current):** Ask Sam runs Gemma 3 1B on phones and Gemma 4 E2B on laptops and desktops, with a crash guard; the form check is tuned on rehab motion datasets.
+- **3.0:** Ask Sam runs Gemma 4 on the device. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v3.0)
+- **2.0:** camera form check, Form tab and session videos. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v2.0), [live copy](https://matteomusso.github.io/PortaRehab/v2/)
+
 ## Status
 
 This is a design mockup. It isn't connected to real hardware yet, and the device data is simulated. The form check thresholds were tuned on motion-capture data from healthy people and knee patients, but they haven't been clinically validated.

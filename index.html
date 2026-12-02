@@ -702,6 +702,7 @@ If they mention sharp or worsening pain, pain above 6/10, swelling with heat or 
 If the question is unrelated to rehab, gently steer back.`;
 /* Clinic notes: the built-in answers, and the notes fed to Gemma with each question */
 const FAQ=[
+ [/improv|better|progress|on track|doing well|how am i/,d=>{const r=d.rom,p=d.pain;return`Yes. Your ${d.check.toLowerCase()} went from ${r[r.length-3]} to ${r[r.length-1]} degrees in the last 2 weeks, and your average pain fell from ${p[0]} to ${p[p.length-1]} out of 10 since week 1. You're ${d.goal-r[r.length-1]} degrees from this phase's goal of ${d.goal}.`}],
  [/hurt|pain|sore|ache/,(d,e0)=>`Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e0.n.toLowerCase()} hurts, try dropping it from ${e0.load} to ${Math.max(1,e0.load-2)} lb and switching to Isokinetic so the cable can't move too fast. Sharp, pinching or rising pain means stop and check with your physio.`],
  [/swell|swollen|puff/,d=>`A little swelling after training is common. Ice for 15 minutes with the ${d.name} raised above heart level, and skip resisted work today. If it's hot, red, or much bigger than yesterday, contact your physio or clinic today.`],
  [/strap|attach|anchor|set ?up|clip|cuff|put on/,(d,e0)=>`For ${e0.n.toLowerCase()}, clip the unit ${e0.anchor.toLowerCase()} and use the ${e0.att.toLowerCase()}. Tap the exercise on Today to watch the demo. Set the pull limit just past your comfortable end range so the motor stops the cable there.`],
@@ -791,6 +792,18 @@ function coach(){
  $('main').scrollTop=1e6;requestAnimationFrame(()=>{$('main').scrollTop=1e6});
 }
 const clean=t=>t.replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').replace(/^\s*[-•]\s+/gm,'').trim();
+/* Gemma 3 1B (phones) mixes up numbers when it reasons over the summary, so on that model the app answers known
+   topics with its own clinic notes, and the model only takes open questions, with short facts, greedy decoding
+   and a check that every number it writes is one the app gave it. */
+const SYS_S=`You are Sam, a friendly physiotherapy guide in the PortaRehab app, talking directly to the patient. Always say "you", never a name or "he" or "she". You are not a physiotherapist and never diagnose. Answer in 2 or 3 short sentences of plain text. Use only the facts below, copy numbers exactly, and don't add rules or conditions that aren't written there. Never tell the patient to push through pain. If you're unsure, suggest asking their physio.`;
+const factsS=()=>{const d=D(),r=d.rom,p=d.pain,e0=d.ex[0];return`Facts about you (the patient):
+- You are in week ${d.wk} after ${d.progL}, in the ${d.phases[d.phase]} phase. ${d.phases[d.phase+1]} starts around week ${d.weeks[d.phase+1].split('–')[0]}, once your physio or surgeon clears you.
+- Your ${d.check.toLowerCase()} is ${r[r.length-1]} degrees now, up from ${r[r.length-3]} degrees 2 weeks ago. Your phase goal is ${d.goal} degrees.
+- Your average pain is ${p[p.length-1]} out of 10 this week, down from ${p[0]} in week 1.
+- Your exercises: ${d.ex.map(e=>`${e.n.toLowerCase()} at ${e.load} lb`).join(', ')}.
+- You have done ${sessWeek()} of ${S.target} sessions this week.
+- The device has a Stop button that releases the cable.`};
+const numsOK=(out,src)=>(out.match(/\d+(\.\d+)?/g)||[]).every(n=>src.includes(n));
 async function ask(q){
  const hist=CH.msgs.filter(x=>x.t&&!x.flag).slice(-6).map(x=>({role:x.me?'user':'assistant',content:x.t}));
  const fl=RED.test(q);CH.msgs.push({me:1,t:q,flag:fl});const m={t:'',flag:fl};CH.msgs.push(m);CH.busy=true;coach();
@@ -798,11 +811,13 @@ async function ask(q){
  const done=t=>{m.t=t;CH.busy=false;coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)};
  if(m.flag){setTimeout(()=>done(RED_T),500);return}
  if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),700);return}
- const notes=faqFor(q),sys=`${SYS}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n).join('\n')}`:''}`;
+ const small=GM.m===MODELS.g1b;
+ if(small&&faqFor(q).length){setTimeout(()=>done(offline(q)),500);return}
+ const notes=faqFor(q),sys=small?`${SYS_S}\n\n${factsS()}`:`${SYS}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n).join('\n')}`:''}`;
  let conv,out='';
- try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...hist]},sessionConfig:{maxOutputTokens:300}});
-  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b)b.textContent=clean(out);$('main').scrollTop=1e6}}
-  done(clean(out)||offline(q))}
+ try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...(small?[]:hist)]},sessionConfig:small?{maxOutputTokens:140,samplerParams:{type:3}}:{maxOutputTokens:300}});
+  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b&&!small)b.textContent=clean(out);$('main').scrollTop=1e6}}
+  done(clean(out)&&(!small||numsOK(out,sys))?clean(out):offline(q))}
  catch(e){console.error('Gemma',e);done(clean(out)||offline(q))}
  finally{if(conv)try{await conv.delete()}catch(e){}}
 }
