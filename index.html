@@ -1086,7 +1086,10 @@ function loadMP(){
  return MP.p}
 
 /* ---------- Form check: a run (camera, video file or demo camera) ---------- */
-const RECM=typeof MediaRecorder!=='undefined'?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
+const recType=list=>typeof MediaRecorder!=='undefined'?list.find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
+const RECM=recType(['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']);
+/* With sound: the codec list must name an audio codec too, or some browsers refuse the audio track. */
+const RECMA=recType(['video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,opus','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']);
 function FormRun(o){
  const R={...o,E:null,T:null,cue:null,log:[],res:[],stop:false,raf:0,mr:null,chunks:[],t0:performance.now(),rs:0,lastP:null,K:mkTrack(),vid:null,stream:null,mpT:0};
  const x=o.cv.getContext('2d');
@@ -1104,7 +1107,7 @@ function FormRun(o){
   if(R.src==='file'){R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.src=URL.createObjectURL(R.file);R.vid.onended=()=>{R.ended=1;o.onEnd&&o.onEnd()};try{await R.vid.play()}catch(e){R.src='demo';R.note='That video could not be played here.'}}
   if(R.src!=='demo'){const pl=await loadMP();if(!pl){R.src='demo';R.note=MP.msg;R.stopSrc()}}
   o.onStat&&o.onStat()}
- R.stopSrc=()=>{if(R.stream)R.stream.getTracks().forEach(t=>t.stop());if(R.vid){R.vid.pause();if(R.src==='file')URL.revokeObjectURL(R.vid.src)}R.stream=null};
+ R.stopSrc=()=>{if(R.stream)R.stream.getTracks().forEach(t=>t.stop());if(R.mic){R.mic.getTracks().forEach(t=>t.stop());R.mic=null}if(R.vid){R.vid.pause();if(R.src==='file')URL.revokeObjectURL(R.vid.src)}R.stream=null};
  function frame(){
   if(R.stop)return;const now=performance.now();let P=null,t=(now-R.t0)/1000;
   if(R.src==='demo'){const s=R.simE?R.simE():tlAt(R.T,t);if(R.simE)t=s.t;const sm=simPose(R.id,R.view,s.e,s.f,o.dev);drawScene(x,sm);P=sm.P}
@@ -1118,13 +1121,18 @@ function FormRun(o){
   else{x.fillStyle='#17112e';x.fillRect(0,0,CVW,CVH)}
   if(P&&(!R.paused||!R.paused()))feed(R.E,P,t);else if(!P)R.E.m=null;
   drawOverlay(x,P,R.E,R);R.lastP=P;R.raf=requestAnimationFrame(frame)}
- R.start=async()=>{await startSrc();if(R.rec&&RECM&&o.cv.captureStream){try{R.mr=new MediaRecorder(o.cv.captureStream(30),{mimeType:RECM,videoBitsPerSecond:1500000});R.chunks=[];R.mr.ondataavailable=ev=>{if(ev.data.size)R.chunks.push(ev.data)};R.mr.start(1000);R.rs=performance.now()}catch(e){R.mr=null}}
+ R.start=async()=>{await startSrc();if(R.rec&&RECM&&o.cv.captureStream){
+   /* Sound for the saved video: the microphone, with echo cancelling off so the spoken cues from the phone's speaker are kept too.
+      If the mic is refused, the video still records, silent. */
+   const vs=o.cv.captureStream(30);let mt=RECM;
+   if(R.src==='cam'&&RECMA){try{R.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});R.mic.getAudioTracks().forEach(t=>vs.addTrack(t));mt=RECMA}catch(e){R.mic=null}}
+   R.mt=mt;try{R.mr=new MediaRecorder(vs,{mimeType:mt,videoBitsPerSecond:1500000,audioBitsPerSecond:96000});R.chunks=[];R.mr.ondataavailable=ev=>{if(ev.data.size)R.chunks.push(ev.data)};R.mr.start(1000);R.rs=performance.now()}catch(e){R.mr=null}}
   if(R.src==='cam'&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>R.wl=w).catch(()=>{});R.raf=requestAnimationFrame(frame);o.onStat&&o.onStat()};
  R.end=()=>new Promise(done=>{R.stop=true;cancelAnimationFrame(R.raf);R.stopSrc();if(R.wl)R.wl.release().catch(()=>{});
   const thumb=(()=>{try{const c=document.createElement('canvas');c.width=90;c.height=120;c.getContext('2d').drawImage(o.cv,0,0,90,120);return c.toDataURL('image/jpeg',.6)}catch(e){return ''}})();
   const meta={dur:R.mr?(performance.now()-R.rs)/1000:R.now(),log:R.log,res:R.res,thumb};
   if(!R.mr||R.mr.state==='inactive')return done({...meta,blob:null});
-  R.mr.onstop=()=>done({...meta,blob:new Blob(R.chunks,{type:RECM.split(';')[0]})});try{R.mr.stop()}catch(e){done({...meta,blob:null})}});
+  R.mr.onstop=()=>done({...meta,blob:new Blob(R.chunks,{type:(R.mt||RECM).split(';')[0]})});try{R.mr.stop()}catch(e){done({...meta,blob:null})}});
  return R}
 
 /* ---------- Form videos: stored on the phone, auto-deleted ---------- */
