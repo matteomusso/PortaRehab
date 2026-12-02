@@ -33,3 +33,13 @@ node run.js old cdc/streams cdc/res_old.json
 node run.js new cdc/streams cdc/res_new.json
 node turn_check.js                     # body-turn angle from MediaPipe depth, used to set the 45° front-view check
 ```
+
+## Real MediaPipe output (Clemente et al., CC BY 4.0)
+Download `3D-HPE-dataset.zip` from https://zenodo.org/records/10408307, unzip it and set `CLEMENTE` to the `3D-HPE-dataset` folder.
+```
+python gen_clemente.py                       # squat, seated knee extension and abduction -> streams_clem.bin/json
+node run.js old streams_clem res_clem_old.json
+node run.js new streams_clem res_clem_new.json
+python eval_clemente.py old new              # rep counts and false alarms
+node quick_cue_count.js streams_clem kx      # how often "Slower so it counts" comes up
+```

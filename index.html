@@ -830,7 +830,7 @@ const CVW=480,CVH=640,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mid=(a,b)=>[(a
 const ang3=(a,b,c)=>{const u=[a[0]-b[0],a[1]-b[1]],w=[c[0]-b[0],c[1]-b[1]],d=Math.hypot(...u)*Math.hypot(...w)||1;return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/d)))/R2};
 const dirA=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])/R2,nrm=a=>((a+540)%360)-180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 /* Tuned on UI-PRMD (see form_rules.md). TUNE holds the rep counter and filter settings. */
-const TUNE={fc:1.0,beta:.012,hold:.4,vis:.5,up:.3,dn:.35,amp:.3,minDur:.6,maxDur:8,rest:.08,sideHold:1.5,slow:1.0,turn:45};
+const TUNE={fc:1.0,beta:.012,hold:.4,vis:.5,up:.3,dn:.35,amp:.3,minDur:.6,maxDur:8,rest:.08,sideHold:1.5,slow:1.0,turn:45,quickAmp:.45};
 const RS=['short','over'];
 const FX={
  kx:{place:'Side-on, about 2 m away, operated leg nearest the phone. Phone at knee height.',v:{side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:90,s1:45,
@@ -951,7 +951,10 @@ function feed(E,P,t){
  for(const q in m)if(typeof m[q]==='number'&&E.b[q]!=null){const d=m[q]-E.b[q];x[q+'Max']=Math.max(x[q+'Max']??-1e9,m[q]);x[q+'Min']=Math.min(x[q+'Min']??1e9,m[q]);x[q+'Dev']=Math.max(x[q+'Dev']??0,Math.abs(d))}
  for(const[q,cue,fn]of c.live)if(fn(m,E.b)){r.live[q]=(r.live[q]||0)+dt;if(r.live[q]>=.3&&!r.f.some(x=>x[0]===q)){r.f.push([q,cue]);r.said=1;E.cb.cue(cue,false)}}
  if(p<r.p0+TUNE.dn*(r.peak-r.p0)&&p<r.p0+TUNE.up){E.st='rest';
-  if(r.peak-r.p0<TUNE.amp||t-r.t0<TUNE.minDur)return;
+  if(r.peak-r.p0<TUNE.amp)return;
+  /* Too quick to count. If it was a full movement (not jitter), say so, at most every 6 s,
+     so a fast rep isn't silently ignored. Real MediaPipe data of fast seated knee extensions showed this. */
+  if(t-r.t0<TUNE.minDur){if(r.peak-r.p0>=TUNE.quickAmp&&!(E.qt>t-6)){E.qt=t;E.cb.cue('Slower so it counts',false)}return}
   /* Lowering time, scaled to the 90%-to-20% part of the range so it means the same as before
      even though the rep now ends a little earlier (35% of the way down). */
   r.down=(t-r.hi)*.7/Math.max(.2,.9-(p-r.p0)/((r.peak-r.p0)||1));r.dur=t-r.t0;
