@@ -25,6 +25,7 @@ final class WebViewController: UIViewController, WKUIDelegate {
   static let scheme = "portarehab"
   private let files = BundleSchemeHandler()
   private let sam = SamBridge()
+  private let speech = SpeechBridge()
   private var webView: WKWebView!
 
   override func viewDidLoad() {
@@ -34,6 +35,7 @@ final class WebViewController: UIViewController, WKUIDelegate {
     let config = WKWebViewConfiguration()
     config.setURLSchemeHandler(files, forURLScheme: Self.scheme)
     config.userContentController.addScriptMessageHandler(sam, contentWorld: .page, name: "samNative")
+    config.userContentController.add(speech, name: "samSpeak")
     config.allowsInlineMediaPlayback = true
     config.mediaTypesRequiringUserActionForPlayback = []
 

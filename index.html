@@ -1059,9 +1059,11 @@ const VO={last:0,tts:null,bad:false};
 (window.claude&&claude.use?claude.use('tts'):Promise.resolve(null)).then(t=>{VO.tts=t}).catch(()=>{});
 function say(txt,force){
  const now=performance.now();if(!force&&now-VO.last<2500)return;VO.last=now;
+ /* In the iPhone app, the phone's own voice speaks the cues (AVSpeechSynthesizer), even with the silent switch on. */
+ const nv=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.samSpeak;if(nv){try{nv.postMessage({t:txt,rate:1.08});return}catch(e){}}
  if(!VO.bad&&'speechSynthesis' in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=1.08;u.onerror=ev=>{if(ev.error!=='interrupted'&&ev.error!=='canceled'){VO.bad=true;if(VO.tts)VO.tts.speak(txt).catch(()=>{})}};speechSynthesis.speak(u);return}catch(e){VO.bad=true}}
  if(VO.tts)VO.tts.speak(txt,{rate:1.15}).catch(()=>{})}
-function unlockVoice(){try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+function unlockVoice(){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.samSpeak)return;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
 
 /* ---------- Form check: MediaPipe ---------- */
 const MP={st:'idle',pl:null,p:null,msg:'',subs:new Set()};
