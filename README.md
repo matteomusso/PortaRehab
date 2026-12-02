@@ -10,7 +10,7 @@ The device is a compact cable unit that patients can use at home. The app walks 
 - **Session:** a live screen showing pull length against the target range, the current load, and tempo cues for each rep.
 - **Pain check:** a quick 0 to 10 rating after every session.
 - **Form:** a camera form check. It tracks your pose with MediaPipe right in the browser, counts reps, flags form faults and gives short spoken cues. Nothing leaves your phone. You can also practise with a demo or check a recorded video, and sessions can be saved as videos.
-- **Ask Sam:** an AI physio guide that knows your plan and recent sessions. It runs Google's Gemma models on the device itself with LiteRT-LM and WebGPU, so questions never leave the device. Phones use Gemma 3 1B (about 0.6 GB, hosted in [models/gemma3-1b](models/gemma3-1b)); laptops and desktops use Gemma 4 E2B (about 2.3 GB). The model downloads once and is kept in the browser's storage. If the model ever crashes the page, the app won't start it again on its own. Red-flag symptoms like sharp pain, numbness or a pop always get a fixed "stop and contact your physio" answer, and without WebGPU, or while the model downloads, Sam uses built-in answers.
+- **Ask Sam:** an AI physio guide that knows your plan and recent sessions. It runs Google's Gemma models on the device itself with LiteRT-LM and WebGPU, so questions never leave the device. Android phones use Gemma 3 1B (about 0.6 GB, hosted in [models/gemma3-1b](models/gemma3-1b)); laptops and desktops use Gemma 4 E2B (about 2.3 GB). On iPhone, Safari doesn't give one web page enough memory to run either model, so Sam uses its built-in answers there. The model downloads once and is kept in the browser's storage. If the model ever crashes the page, the app won't start it again on its own. Red-flag symptoms like sharp pain, numbness or a pop always get a fixed "stop and contact your physio" answer, and without WebGPU, or while the model downloads, Sam uses built-in answers.
 - **Guide:** how to do each exercise and how to set up the device.
 - **Goals and Progress:** range of motion, strength and consistency over the weeks of a program.
 
@@ -26,7 +26,7 @@ The rules the form check uses for each exercise, with sources, are in [docs/form
 
 ## Versions
 
-- **4.00 (current):** Ask Sam runs Gemma 3 1B on phones and Gemma 4 E2B on laptops and desktops, with a crash guard; the form check is tuned on rehab motion datasets.
+- **4.00 (current):** Ask Sam runs Gemma 3 1B on Android phones and Gemma 4 E2B on laptops and desktops, with a crash guard; the form check is tuned on rehab motion datasets.
 - **3.0:** Ask Sam runs Gemma 4 on the device. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v3.0)
 - **2.0:** camera form check, Form tab and session videos. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v2.0), [live copy](https://matteomusso.github.io/PortaRehab/v2/)
 

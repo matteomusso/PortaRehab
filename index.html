@@ -724,12 +724,13 @@ async function gmCached(){const d=await opfs();if(!d)return null;
 /* Crash guard: a flag is set while the model starts. If the browser kills the page (out of memory), the flag is
    still there on the next visit, so the app never starts the model on its own again on this device. */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
-const lowMem=()=>GM.m===MODELS.e2b?isPhone||(navigator.deviceMemory&&navigator.deviceMemory<8):navigator.deviceMemory&&navigator.deviceMemory<4;
+const isIOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const lowMem=()=>isIOS||GM.m===MODELS.e2b?isPhone||(navigator.deviceMemory&&navigator.deviceMemory<8):navigator.deviceMemory&&navigator.deviceMemory<4;
 async function gmInit(force){
  if(LS.get('samGemStarting')){LS.set('samGemStarting',null);LS.set('samGemCrashed','1')}
  try{if(!navigator.gpu||!(await navigator.gpu.requestAdapter()))throw 0}catch(e){GM.st='nogpu';return gmUI()}
+ if(!force&&((isIOS&&!LS.get('samGemOK'))||(lowMem()&&!LS.get('samGemOK')&&!LS.get('samGemCrashed')))){GM.has=!!(await gmCached());GM.st='phone';return gmUI()}
  if(!force&&LS.get('samGemCrashed')){GM.st='crashed';return gmUI()}
- if(!force&&lowMem()&&!LS.get('samGemOK')){GM.st='phone';return gmUI()}
  const f=await gmCached();if(f)return gmLoad(f);
  try{await fetch(GM.url,{method:'HEAD'});GM.st='idle'}catch(e){GM.st='blocked'}gmUI()}
 async function gmDownload(){
@@ -768,7 +769,7 @@ function gmCard(){const b=(k,t)=>`<button class="lnk" data-gm="${k}">${t}</butto
   case'idle':return`<p><b>Run Sam privately on this phone.</b> Download Google's ${GM.m.name} model once (${gb(GM.size)} GB, Wi-Fi recommended). Until then, Sam uses built-in answers.</p><div class="r">${b('dl','Download model')}</div>`;
   case'dl':{const pc=GM.tot?Math.min(100,GM.got/GM.tot*100):0;return`<p>Downloading ${GM.m.name}: ${gb(GM.got)} of ${gb(GM.tot)} GB. Sam uses built-in answers until it's ready.</p><div class="bar" role="progressbar" aria-label="Model download" aria-valuenow="${Math.round(pc)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pc.toFixed(1)}%"></i></div><div class="r">${b('stop','Cancel')}</div>`}
   case'blocked':return`<p>Sam can't reach the AI model download from here (you may be offline, or this page blocks downloads), so it uses built-in answers. The on-device version runs at <a href="https://matteomusso.github.io/PortaRehab/#coach" style="color:var(--pri);font-weight:600">matteomusso.github.io/PortaRehab</a>.</p><div class="r">${b('init','Try again')}</div>`;
-  case'phone':return`<p>Sam uses built-in answers on this phone. This phone has too little memory for the on-device AI model, and trying it can crash the page. It runs on a laptop or desktop with Chrome or Edge.</p><div class="r">${b('force','Try it anyway')}</div>`;
+  case'phone':return`<p>Sam uses built-in answers on this ${isIOS?'iPhone. iPhone browsers don\'t give one web page enough memory to run the AI model, and trying it crashes the page.':'phone. This phone has too little memory for the on-device AI model, and trying it can crash the page.'} The model runs on laptops and desktops with Chrome or Edge${isIOS?', and on Android phones':''}.</p><div class="r">${GM.has?b('forget','Remove model'):''}${b('force','Try it anyway')}</div>`;
   case'crashed':return`<p>The AI model ran out of memory and the page restarted the last time it started here, so Sam is using built-in answers on this device.</p><div class="r">${b('forget','Remove model')}${b('force','Try again')}</div>`;
   case'load':return`<p>Starting ${GM.m.name} on this phone. This takes a few seconds…</p><div class="bar busy"><i></i></div>`;
   case'ready':return`<p>Sam runs on this phone with Google ${GM.m.name}. Your questions never leave the device.</p><div class="r">${b('forget','Remove model')}</div>`;
