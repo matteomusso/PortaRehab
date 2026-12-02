@@ -20,10 +20,10 @@ Light and dark mode are both supported.
 
 There's no build step. Open `index.html` in a browser; on a desktop it shows inside a phone frame, and on a phone it fills the screen.
 
-The live version is at https://matteomusso.github.io/PortaRehab/. The camera only works over HTTPS, so use that link (or any HTTPS host) to try the form check with a real camera. The on-device Ask Sam model needs a browser with WebGPU, such as recent Chrome or Edge on desktop or Android, or Safari on iOS 26. The `mp/` folder holds the MediaPipe pose model and runtime so it loads without extra downloads.
+The live version is at https://matteomusso.github.io/PortaRehab/. The camera only works over HTTPS, so use that link (or any HTTPS host) to try the form check with a real camera. The on-device Ask Sam model needs a browser with WebGPU, such as recent Chrome or Edge on desktop or Android, or Safari on iOS 26. The `mp/` folder holds the MediaPipe pose models (full, with lite as a fallback) and the runtime, so they load without extra downloads.
 
-The rules the form check uses for each exercise, with sources, are in [docs/form_rules.md](docs/form_rules.md).
+The rules the form check uses for each exercise, with sources, are in [docs/form_rules.md](docs/form_rules.md). Version 4.00 tuned the rep counter and the form thresholds on public rehab motion datasets (UI-PRMD, KneE-PAD, with REHAB24-6 as a separate test set). The accuracy for each exercise is in that file, and the test scripts are in [tools/form-eval](tools/form-eval).
 
 ## Status
 
-This is a design mockup. It isn't connected to real hardware yet, and the device data is simulated. The form check thresholds are starting values and haven't been clinically validated.
+This is a design mockup. It isn't connected to real hardware yet, and the device data is simulated. The form check thresholds were tuned on motion-capture data from healthy people and knee patients, but they haven't been clinically validated.

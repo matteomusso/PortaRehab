@@ -808,41 +808,43 @@ async function ask(q){
 }
 
 
-/* ---------- Form check: pose engine (rules in form_rules.md) ---------- */
+/* ---------- Form check: pose engine (rules and test results in form_rules.md) ---------- */
 const IDX={L:{ear:7,sh:11,el:13,wr:15,hip:23,kn:25,an:27,he:29,ft:31},R:{ear:8,sh:12,el:14,wr:16,hip:24,kn:26,an:28,he:30,ft:32}};
-const CVW=480,CVH=640,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.min(a[2],b[2])];
+const CVW=480,CVH=640,dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,Math.min(a[2],b[2]),((a[3]||0)+(b[3]||0))/2];
 const ang3=(a,b,c)=>{const u=[a[0]-b[0],a[1]-b[1]],w=[c[0]-b[0],c[1]-b[1]],d=Math.hypot(...u)*Math.hypot(...w)||1;return Math.acos(Math.max(-1,Math.min(1,(u[0]*w[0]+u[1]*w[1])/d)))/R2};
 const dirA=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0])/R2,nrm=a=>((a+540)%360)-180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* Tuned on UI-PRMD (see form_rules.md). TUNE holds the rep counter and filter settings. */
+const TUNE={fc:1.0,beta:.012,hold:.4,vis:.5,up:.3,dn:.35,amp:.3,minDur:.6,maxDur:8,rest:.08,sideHold:1.5,slow:1.0,turn:45};
 const RS=['short','over'];
 const FX={
  kx:{place:'Side-on, about 2 m away, operated leg nearest the phone. Phone at knee height.',v:{side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:90,s1:45,
-  live:[['thigh','Thigh stays on the seat',(m,b)=>Math.abs(m.thigh-b.thigh)>10],['lean','Sit tall',(m,b)=>Math.abs(m.trunk-b.trunk)>15]],
-  rep:[['over','Stop at your limit',r=>r.peak>1.22],['short','Straighten a bit more',r=>r.peak<.85],['fast','Lower slower',r=>r.down<1.2]]}}},
+  live:[['thigh','Thigh stays on the seat',(m,b)=>Math.abs(m.thigh-b.thigh)>12],['lean','Sit tall',(m,b)=>Math.abs(m.trunk-b.trunk)>15]],
+  rep:[['over','Stop at your limit',r=>r.peak>1.22],['short','Straighten a bit more',r=>r.peak<.85],['fast','Lower slower',r=>r.down<TUNE.slow]]}}},
  hc:{place:'Side-on, about 2 m away, working leg nearest. Hold the counter with the far hand.',v:{side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:5,s1:90,
   live:[['thigh','Keep your thigh still',(m,b)=>Math.abs(m.thigh-b.thigh)>15],['lean','Stand tall',(m,b)=>Math.abs(m.trunk-b.trunk)>15]],
-  rep:[['short','Curl a bit higher',r=>r.peak<.85],['fast','Lower slower',r=>r.down<1.2]]}}},
+  rep:[['short','Curl a bit higher',r=>r.peak<.85],['fast','Lower slower',r=>r.down<TUNE.slow]]}}},
  tk:{place:'Side-on, about 2 m away, strapped leg nearest. Whole body in frame.',v:{side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:35,s1:5,
   live:[['lean','Stay upright',(m,b)=>Math.abs(m.trunk-b.trunk)>15]],
   rep:[['short','Straighten fully',r=>r.peak<.9],['hold','Hold at the top',r=>r.peak>=.9&&r.hold<.8]]}}},
  sq:{place:'Side-on to check depth, chest and heels. Facing the phone to check your knees and weight.',v:{
   side:{k:'leg',lbl:'Knee bend',prim:m=>m.bend,s0:5,s1:80,
-   live:[['lean','Chest up',m=>m.trunk>45],['heel','Heels down',(m,b)=>m.heel-b.heel>.1]],
+   live:[['lean','Chest up',m=>m.trunk>40],['heel','Heels down',(m,b)=>m.heel-b.heel>.3]],
    rep:[['short','Sit back to the box',r=>r.peak<.85]]},
   front:{k:'legFront',lbl:'Depth',u:'%',prim:m=>m.drop,s0:0,s1:60,
-   live:[['valg','Knees out over toes',m=>m.valg>.25],['shift','Weight even on both legs',m=>m.shift>.15]],
+   live:[['valg','Knees out over toes',m=>m.valg>.1],['shift','Weight even on both legs',m=>m.shift>.3]],
    rep:[['short','Sit back to the box',r=>r.peak<.85]]}}},
  er:{place:'Facing the phone, about 2 m away, upper body and hips in frame.',v:{front:{k:'armFront',lbl:'Rotation',prim:m=>m.rot,s0:0,s1:45,
-  live:[['abd','Elbow to your side',m=>m.abd>20],['shrug','Shoulders down',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2]],
-  rep:[['short','Rotate a little further',r=>r.peak<.75],['fast','Return slower',r=>r.down<1.2]]}}},
+  live:[['abd','Elbow to your side',m=>m.abd>24],['shrug','Shoulders down',(m,b)=>b.shrug-m.shrug>.12]],
+  rep:[['short','Rotate a little further',r=>r.peak<.75],['fast','Return slower',r=>r.down<TUNE.slow]]}}},
  ir:{place:'Facing the phone, about 2 m away, upper body and hips in frame.',v:{front:{k:'armFront',lbl:'Rotation',prim:m=>-m.rot,s0:0,s1:60,
-  live:[['abd','Elbow to your side',m=>m.abd>20],['shrug','Shoulders down',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2]],
-  rep:[['short','Rotate across your stomach',r=>r.peak<.75],['fast','Return slower',r=>r.down<1.2]]}}},
+  live:[['abd','Elbow to your side',m=>m.abd>24],['shrug','Shoulders down',(m,b)=>b.shrug-m.shrug>.12]],
+  rep:[['short','Rotate across your stomach',r=>r.peak<.75],['fast','Return slower',r=>r.down<TUNE.slow]]}}},
  rw:{place:'Side-on, about 2 m away, seated, working arm nearest.',v:{side:{k:'armSide',lbl:'Elbow back',prim:m=>m.back,s0:-40,s1:10,
-  live:[['shrug','No shrugging',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2],['lean',"Don't lean back",(m,b)=>Math.abs(m.trunk-b.trunk)>12]],
-  rep:[['short','Pull your elbow back',r=>r.peak<.9],['fast','Return slower',r=>r.down<1.2]]}}},
+  live:[['shrug','No shrugging',(m,b)=>b.shrug-m.shrug>.17],['lean',"Don't lean back",(m,b)=>Math.abs(m.trunk-b.trunk)>8]],
+  rep:[['short','Pull your elbow back',r=>r.peak<.9],['fast','Return slower',r=>r.down<TUNE.slow]]}}},
  sc:{place:'Facing the phone, about 2 m away, arms and hips in frame.',v:{front:{k:'armFront',lbl:'Arm raise',prim:m=>m.elev,s0:10,s1:90,
-  live:[['bend','Keep your elbow straight',m=>m.elb<150],['shrug','Shoulders down',(m,b)=>(b.shrug-m.shrug)/b.shrug>.2],['tilt','Stand tall',(m,b)=>Math.abs(m.tilt-b.tilt)>10]],
-  rep:[['over','Stop at shoulder height',r=>r.peak>1.125],['short','Raise to shoulder height',r=>r.peak<.81],['fast','Lower slower',r=>r.down<1.2]]}}}
+  live:[['bend','Keep your elbow straight',m=>m.elb<130],['shrug','Shoulders down',(m,b)=>b.shrug-m.shrug>.15],['tilt','Stand tall',(m,b)=>Math.abs(m.tilt-b.tilt)>6]],
+  rep:[['over','Stop at shoulder height',r=>r.peak>1.125],['short','Raise to shoulder height',r=>r.peak<.81],['fast','Lower slower',r=>r.down<TUNE.slow]]}}}
 };
 const EXALL=[...P.knee.ex,...P.sh.ex];
 const exById=id=>EXALL.find(e=>e.id===id);
@@ -850,13 +852,37 @@ const views=id=>Object.keys(FX[id].v);
 const VIEWN={side:'Side view',front:'Front view'};
 const checksOf=(id,view)=>{const c=FX[id].v[view];return[...c.rep.filter(x=>RS.includes(x[0])),...c.live,...c.rep.filter(x=>!RS.includes(x[0]))]};
 
+/* Landmark filter: a One Euro filter on each x and y (smooths jitter when still, follows fast moves
+   with little lag), a short hold through dropped frames, and smoothed visibility. */
+function mkTrack(){return{f:null,t:null,seen:-1e9,P:null}}
+function track(K,raw,t){
+ if(!raw){if(K.P&&t-K.seen<TUNE.hold)return K.P;K.f=null;K.P=null;return null}
+ const dt=K.t==null?1/30:clamp(t-K.t,1/120,.5);K.t=t;K.seen=t;
+ const a=fc=>{const r=2*Math.PI*fc*dt;return r/(r+1)};
+ if(!K.f){K.f=raw.map(p=>({x:p[0],y:p[1],dx:0,dy:0,v:p[2]==null?1:p[2],z:p[3]||0}));}
+ else K.f.forEach((s,i)=>{const p=raw[i],ad=a(1);
+  for(const[k,d]of[['x','dx'],['y','dy']]){const v=(p[k==='x'?0:1]-s[k])/dt;s[d]+=ad*(v-s[d]);s[k]+=a(TUNE.fc+TUNE.beta*Math.abs(s[d]))*(p[k==='x'?0:1]-s[k])}
+  s.v+=.4*((p[2]==null?1:p[2])-s.v);s.z+=.3*((p[3]||0)-s.z)});
+ K.P=K.f.map(s=>[s.x,s.y,s.v,s.z]);return K.P}
+
 function feat(P,E){
- const k=E.c.k,ok=(...ii)=>ii.every(i=>P[i]&&P[i][2]>.5);
+ const k=E.c.k,ok=(...ii)=>ii.every(i=>P[i]&&P[i][2]>TUNE.vis);E.why='frame';
+ /* Setup check: shoulder width on screen against torso length tells side-on from facing the phone. */
+ if(ok(11,12,23,24)){const sw=Math.abs(P[11][0]-P[12][0])/(dist(mid(P[11],P[12]),mid(P[23],P[24]))||1);
+  if(E.view==='side'&&sw>.55){E.why='turn';return null}if(E.view==='front'&&sw<.3){E.why='face';return null}
+  /* Front view, before a rep starts: MediaPipe depth (z) of the left vs right shoulder and hip shows if the body is turned.
+     A turned stance makes the knees and hips drift sideways on screen, which reads as valgus or weight shift. */
+  if(E.view==='front'&&E.st==='rest'){const dz=(P[11][3]-P[12][3]+P[23][3]-P[24][3])/2,dx=Math.abs(P[11][0]-P[12][0]+P[23][0]-P[24][0])/2;
+   if(Math.abs(Math.atan2(dz,dx))>TUNE.turn*R2){E.why='face';return null}}}
  if(k==='leg'||k==='armSide'){
-  const keys=k==='leg'?['sh','hip','kn','an']:['sh','el','hip'],sc=s=>keys.reduce((a,q)=>a+P[IDX[s][q]][2],0),l=sc('L'),r=sc('R');
-  if(!E.side||(E.st==='rest'&&Math.abs(l-r)>.4))E.side=l>=r?'L':'R';
+  const keys=k==='leg'?['sh','hip','kn','an']:['sh','el','hip'];
+  /* Near side: MediaPipe's z is smaller for the side closer to the camera. Visibility alone flips
+     between sides (the far leg is guessed but often still scored as visible). */
+  const sc=s=>keys.reduce((a,q)=>a+P[IDX[s][q]][2]-(P[IDX[s][q]][3]||0)/40,0),l=sc('L'),r=sc('R'),want=l>=r?'L':'R';
+  if(!E.side)E.side=want;else if(want!==E.side&&E.st==='rest'){E.sw=(E.sw||0)+(E.dt||0);if(E.sw>TUNE.sideHold){E.side=want;E.sw=0;E.b=null}}else E.sw=0;
   const I=IDX[E.side];if(!ok(...keys.map(q=>I[q])))return null;
   const sh=P[I.sh],hip=P[I.hip];let face=P[0][2]>.5&&Math.abs(P[0][0]-sh[0])>4?Math.sign(P[0][0]-sh[0]):Math.sign(P[I.ft][0]-P[I.he][0])||1;
+  if(E.face==null||E.st==='rest')E.face=face;face=E.face;
   const m={trunk:Math.atan2((sh[0]-hip[0])*face,hip[1]-sh[1])/R2};
   if(k==='leg'){const kn=P[I.kn],an=P[I.an];m.bend=180-ang3(hip,kn,an);m.thigh=Math.atan2((kn[0]-hip[0])*face,kn[1]-hip[1])/R2;
    m.heel=ok(I.he,I.ft)?(P[I.ft][1]-P[I.he][1])/(dist(kn,an)||1):0;m.j=kn}
@@ -869,27 +895,53 @@ function feat(P,E){
   if(!E.arm||(E.st==='rest'&&E.mv[E.arm==='L'?'R':'L']>E.mv[E.arm]*1.6+.3))E.arm=E.mv.L>E.mv.R?'L':'R';
   const I=IDX[E.arm];if(!ok(I.el,I.wr))return null;
   const sh=P[I.sh],el=P[I.el],wr=P[I.wr],down=dirA(ms,mh),sg=Math.sign(el[0]-ms[0])||1;
-  m.abd=Math.abs(nrm(dirA(sh,el)-down));m.elev=Math.abs(nrm(dirA(sh,wr)-down));m.elb=ang3(sh,el,wr);
+  /* Arm raise from how far the wrist rises along the trunk, against the arm's own length measured
+     while it hangs. This doesn't shrink when the arm moves forward toward the camera (scaption). */
+  const ax=[(mh[0]-ms[0])/tl,(mh[1]-ms[1])/tl],al=dist(sh,el)+dist(el,wr);
+  if(E.st==='rest'||!E.al)E.al=E.al?E.al+(al-E.al)*.05:al;
+  m.abd=Math.abs(nrm(dirA(sh,el)-down));m.elb=ang3(sh,el,wr);
+  m.elev=Math.acos(clamp(((wr[0]-sh[0])*ax[0]+(wr[1]-sh[1])*ax[1])/(Math.max(E.al,al)||1),-1,1))/R2;
   m.rot=Math.asin(clamp((wr[0]-el[0])*sg/((dist(sh,el)||1)*.9),-1,1))/R2;
   m.shrug=ok(I.ear)?(sh[1]-P[I.ear][1])/tl:.3;m.j=E.c.lbl==='Arm raise'?sh:el;return m}
  if(!ok(25,26,27,28))return null;
  const hw=dist(P[23],P[24])||1;let vg=0,dr=0;
  for(const s of['L','R']){const I=IDX[s],h=P[I.hip],kn=P[I.kn],an=P[I.an],xl=h[0]+(an[0]-h[0])*(kn[1]-h[1])/((an[1]-h[1])||1);
-  vg=Math.max(vg,(kn[0]-xl)*Math.sign(mh[0]-h[0])/hw);dr+=(kn[1]-h[1])/((an[1]-kn[1])||1)}
- m.valg=vg;m.shift=Math.abs(mh[0]-mid(P[27],P[28])[0])/hw;m.drop=100*(1-dr/2);m.j=mid(P[25],P[26]);return m}
+  vg=Math.max(vg,(kn[0]-xl)*Math.sign(mh[0]-h[0])/hw);dr+=(an[1]-h[1])}
+ /* Squat depth from the front: how much the hip-to-ankle height shrinks against standing height. */
+ if(E.st==='rest'||!E.hh)E.hh=E.hh?Math.max(E.hh*.9995,dr/2):dr/2;
+ m.valg=vg;m.shift=Math.abs(mh[0]-mid(P[27],P[28])[0])/hw;m.drop=100*clamp(1-dr/2/(E.hh||1),0,1)/.4;m.j=mid(P[25],P[26]);return m}
 
-function mkEng(id,view,cb){return{id,view,c:FX[id].v[view],st:'rest',n:0,good:0,b:null,r:null,side:null,arm:null,mv:{L:0,R:0},pw:{},lt:null,v:null,p:0,m:null,cb}}
+function mkEng(id,view,cb){return{id,view,c:FX[id].v[view],st:'rest',n:0,good:0,b:null,r:null,side:null,arm:null,mv:{L:0,R:0},pw:{},lt:null,v:null,p:0,p0:null,m:null,cb}}
+/* Rep counter: progress p runs 0 (start position) to 1 (target). The start level p0 is learned from
+   your own resting position, so a knee that rests a little bent still counts. A rep starts when p
+   rises TUNE.up above p0, and ends when p falls back to within TUNE.dn of the way down from its peak.
+   It counts only if it rose at least TUNE.amp and lasted TUNE.minDur seconds, so jitter can't count. */
 function feed(E,P,t){
+ const dt=E.lt==null?0:clamp(t-E.lt,0,.25);E.dt=dt;E.lt=t;
  const m=feat(P,E);if(!m){E.m=null;return}
- const c=E.c,v=c.prim(m),p=(v-c.s0)/(c.s1-c.s0),dt=E.lt==null?0:clamp(t-E.lt,0,.25);E.lt=t;E.v=v;E.p=p;E.m=m;
- if(E.st==='rest'){if(!E.b)E.b={...m};else for(const q in m)if(typeof m[q]==='number')E.b[q]+=(m[q]-E.b[q])*.15;
-  if(p>.35){E.st='move';E.r={t0:t,peak:p,hi:t,hold:0,live:{},f:[],said:0}}return}
- const r=E.r;if(p>r.peak)r.peak=p;if(p>=.9*r.peak)r.hi=t;if(p>=.8)r.hold+=dt;
+ const c=E.c,v=c.prim(m),p=(v-c.s0)/(c.s1-c.s0);E.v=v;E.p=p;E.m=m;
+ if(E.st==='rest'){
+  /* Learn the start level and the posture baselines only while you are still near the start, so the
+     first part of a rep doesn't leak into them. */
+  const still=E.p0==null||p<E.p0+.1;
+  if(E.p0==null)E.p0=clamp(p,-.15,.3);else if(still)E.p0=clamp(E.p0+(p-E.p0)*TUNE.rest,-.15,.6);
+  if(!E.b)E.b={...m};else if(still)for(const q in m)if(typeof m[q]==='number')E.b[q]+=(m[q]-E.b[q])*.15;
+  if(p>E.p0+TUNE.up){E.st='move';E.r={t0:t,peak:p,hi:t,hold:0,live:{},f:[],said:0,p0:E.p0,x:{}}}return}
+ const r=E.r,x=r.x;
+ /* A "rep" longer than TUNE.maxDur is not a rep (you paused, or tracking locked onto the wrong arm or leg):
+    drop it and relearn the start position from where you are now. */
+ if(t-r.t0>TUNE.maxDur){E.st='rest';E.p0=Math.min(p,.6);E.b=null;E.arm=null;return}
+ if(p>r.peak)r.peak=p;if(p>=r.p0+.9*(r.peak-r.p0)){r.hi=t;r.hold+=dt}
+ for(const q in m)if(typeof m[q]==='number'&&E.b[q]!=null){const d=m[q]-E.b[q];x[q+'Max']=Math.max(x[q+'Max']??-1e9,m[q]);x[q+'Min']=Math.min(x[q+'Min']??1e9,m[q]);x[q+'Dev']=Math.max(x[q+'Dev']??0,Math.abs(d))}
  for(const[q,cue,fn]of c.live)if(fn(m,E.b)){r.live[q]=(r.live[q]||0)+dt;if(r.live[q]>=.3&&!r.f.some(x=>x[0]===q)){r.f.push([q,cue]);r.said=1;E.cb.cue(cue,false)}}
- if(p<.2){E.st='rest';if(r.peak<.45)return;r.down=t-r.hi;
+ if(p<r.p0+TUNE.dn*(r.peak-r.p0)&&p<r.p0+TUNE.up){E.st='rest';
+  if(r.peak-r.p0<TUNE.amp||t-r.t0<TUNE.minDur)return;
+  /* Lowering time, scaled to the 90%-to-20% part of the range so it means the same as before
+     even though the rep now ends a little earlier (35% of the way down). */
+  r.down=(t-r.hi)*.7/Math.max(.2,.9-(p-r.p0)/((r.peak-r.p0)||1));r.dur=t-r.t0;
   for(const[q,cue,fn]of c.rep)if(fn(r)&&!r.f.some(x=>x[0]===q))r.f.unshift([q,cue]);
   r.f.sort((a,b)=>checksOf(E.id,E.view).findIndex(x=>x[0]===a[0])-checksOf(E.id,E.view).findIndex(x=>x[0]===b[0]));
-  E.n++;const ok=!r.f.length;if(ok)E.good++;E.last={n:E.n,ok,k:r.f.map(x=>x[0]),f:r.f.map(x=>x[1])};
+  E.n++;const ok=!r.f.length;if(ok)E.good++;E.last={n:E.n,ok,k:r.f.map(x=>x[0]),f:r.f.map(x=>x[1]),x:{...r.x,peak:r.peak,p0:r.p0,down:r.down,dur:r.dur,hold:r.hold}};
   E.cb.rep(E.last,r.said)}}
 
 /* ---------- Form check: simulated camera (used when the camera is blocked, and for demos) ---------- */
@@ -897,29 +949,29 @@ function simPose(id,view,e,f,dev){
  const F=k=>f.includes(k),P=Array.from({length:33},()=>[0,0,0]),put=(i,p,v=.95)=>{P[i]=[p[0],p[1],v]};let props='',cab=null;
  if(view==='side'){
   let o={};const off=(p,dx=-7,dy=-4)=>[p[0]+dx,p[1]+dy];
-  if(id==='kx'){const hip=[190,380],th=F('thigh')?-15*e:0,kn=pol(hip,120,th),be=F('over')?20:F('short')?64:45,b=90-(90-be)*e,an=pol(kn,115,th+b),lean=F('lean')?-17*e:2,sh=pol(hip,150,-90+lean),el=pol(sh,82,96),k2=pol(hip,120,0),a2=pol(k2,115,90);
+  if(id==='kx'){const hip=[190,380],th=F('thigh')?-22*e:0,kn=pol(hip,120,th),be=F('over')?20:F('short')?64:45,b=90-(90-be)*e,an=pol(kn,115,th+b),lean=F('lean')?-17*e:2,sh=pol(hip,150,-90+lean),el=pol(sh,82,96),k2=pol(hip,120,0),a2=pol(k2,115,90);
    o={sh,el,wr:pol(el,72,8),hip,kn,an,ft:pol(an,28,th+b-90),he:pol(an,12,th+b+90),far:{kn:k2,an:a2,ft:pol(a2,28,0),he:pol(a2,12,180)}};props='chair';cab=[[96,600],an]}
   if(id==='hc'){const hip=[240,330],th=90-(F('thigh')?24*e:0),kn=pol(hip,120,th),b=5+(F('short')?48:86)*e,an=pol(kn,115,th+b),lean=4+(F('lean')?21*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,82,58);
    o={sh,el,wr:pol(el,72,4),hip,kn,an,ft:pol(an,28,th+b-90),he:pol(an,12,th+b+90),far:{kn:[244,448],an:[246,563],ft:[274,566],he:[234,566]}};props='counter';cab=[[400,600],an]}
-  if(id==='tk'){const b=3+32*(1-e)+(F('short')?16*e:0),an=[250,563],kn=pol(an,115,-90+b/2),hip=pol(kn,120,-90-b/2),lean=3+(F('lean')?19*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,82,92);
+  if(id==='tk'){const b=3+32*(1-e)+(F('short')?16*e:0),an=[250,563],kn=pol(an,115,-90+b/2),hip=pol(kn,120,-90-b/2),lean=3+(F('lean')?24*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,82,92);
    o={sh,el,wr:pol(el,72,88),hip,kn,an,ft:[278,566],he:[238,566],far:{kn:mid([...hip,1],[196,563,1]).map((x,i)=>i?x:x-4),an:[196,563],ft:[222,566],he:[184,566]}};props='tke';cab=[[430,440],kn]}
-  if(id==='sq'){const an0=[250,563],hl=F('heel')?13*e:0,an=[an0[0],an0[1]-hl],ph=28*e,b=5+(F('short')?44:82)*e,kn=pol(an,115,-90+ph),hip=pol(kn,120,-90+ph-b),lean=8+30*e+(F('lean')?28*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,58,72),wr=pol(el,52,-45);
+  if(id==='sq'){const an0=[250,563],hl=F('heel')?26*e:0,an=[an0[0],an0[1]-hl],ph=28*e,b=5+(F('short')?44:82)*e,kn=pol(an,115,-90+ph),hip=pol(kn,120,-90+ph-b),lean=8+30*e+(F('lean')?28*e:0),sh=pol(hip,150,-90+lean),el=pol(sh,58,72),wr=pol(el,52,-45);
    o={sh,el,wr,hip,kn,an,ft:[278,566],he:[236,566-hl*1.6],far:null};props='box';cab=[[400,600],wr]}
-  if(id==='rw'){const hip=[205,432],lean=F('lean')?-15*e:0,sb=pol(hip,150,-90+lean),sh=[sb[0],sb[1]+(F('shrug')?-15*e:0)],th=50+(F('short')?38:68)*e,el=pol(sh,84,th),wr=pol(el,74,8-28*e),kn=[323,428],an=[329,540];
+  if(id==='rw'){const hip=[205,432],lean=F('lean')?-15*e:0,sb=pol(hip,150,-90+lean),sh=[sb[0],sb[1]+(F('shrug')?-30*e:0)],th=50+(F('short')?38:68)*e,el=pol(sh,84,th),wr=pol(el,74,8-28*e),kn=[323,428],an=[329,540];
    o={sh,el,wr,hip,kn,an,ft:[355,543],he:[319,543],ear:pol(sb,46,-90+lean),far:{kn:[316,424],an:[322,536],ft:[348,539],he:[312,539]}};props='bench';cab=[[420,600],wr]}
   const ear=o.ear||pol(o.sh,46,-90+(dirA(o.hip,o.sh)+90));
   [['sh','sh'],['el','el'],['wr','wr'],['hip','hip'],['kn','kn'],['an','an'],['he','he'],['ft','ft']].forEach(([q])=>{put(IDX.L[q],o[q]);const fp=o.far&&o.far[q]?o.far[q]:o[q];put(IDX.R[q],off(fp),.35)});
   put(7,ear);put(8,off(ear),.35);put(0,[ear[0]+20,ear[1]+7]);
  }else{
   const sx=id==='sq'?F('shift')?26*e:0:id==='sc'&&F('tilt')?32*e:0;
-  if(id==='sq'){const d=F('short')?.55:1,hy=330+122*e*d,ky=448+25*e*d,ins=F('valg')?40*e:0,shy=hy-150;
+  if(id==='sq'){const d=F('short')?.55:1,hy=330+62*e*d,ky=448+25*e*d,ins=F('valg')?40*e:0,shy=hy-150;
    [['R',-1],['L',1]].forEach(([s,g])=>{const I=IDX[s];put(I.hip,[240+sx+g*42,hy]);put(I.kn,[240+g*(62-ins)+sx*.5,ky]);put(I.an,[240+g*60,563]);put(I.he,[240+g*60,569]);put(I.ft,[240+g*66,575]);
     put(I.sh,[240+sx+g*70,shy]);put(I.el,[240+sx+g*58,shy+62]);put(I.wr,[240+sx+g*16,shy+44]);put(I.ear,[240+sx+g*18,shy-46])});put(0,[240+sx,shy-40]);props='front';cab=[[240,606],[240+sx,shy+44]]}
-  else{const shr=F('shrug')?15*e:0;
+  else{const shr=F('shrug')?26*e:0;
    [['R',-1],['L',1]].forEach(([s,g])=>{const I=IDX[s];put(I.hip,[240+g*43,400]);put(I.kn,[240+g*40,482]);put(I.an,[240+g*38,563]);put(I.he,[240+g*38,569]);put(I.ft,[240+g*42,575]);
     put(I.sh,[240+sx+g*68,250-(s==='R'?shr:0)]);put(I.ear,[240+sx+g*18,205])});put(0,[240+sx,212]);
    const sh=P[12];let el,wr;
-   if(id==='sc'){const top=F('over')?118:F('short')?60:88,a=8+(top-8)*e;el=pol(sh,84,90+a);wr=pol(el,76,90+a-(F('bend')?48*e:0));cab=[[172,604],wr]}
+   if(id==='sc'){const top=F('over')?118:F('short')?60:88,a=8+(top-8)*e;el=pol(sh,84,90+a);wr=pol(el,76,90+a-(F('bend')?62*e:0));cab=[[172,604],wr]}
    else{const r=id==='ir'?-(F('short')?30:64)*e:(F('short')?22:52)*e;el=pol(sh,84,90+(F('abd')?27*e:3));wr=[el[0]-Math.sin(r*R2)*76,el[1]-6];cab=[[id==='ir'?28:452,336],wr]}
    put(14,el);put(16,wr);put(13,[P[11][0]+4,334]);put(15,[P[11][0]+6,410]);props='front'}
  }
@@ -961,7 +1013,7 @@ function drawOverlay(x,P,E,run){
  const pill=(t,X,Y,bg,fg)=>{const w=x.measureText(t).width+24;x.fillStyle=bg;x.beginPath();x.roundRect(X,Y,w,36,18);x.fill();x.fillStyle=fg;x.fillText(t,X+12,Y+19);return w};
  if(E)pill(`Rep ${E.n}${E.n?` · ${E.good} good`:''}`,14,14,'#000a','#fff');
  if(run&&run.rec&&run.mr){const s=(performance.now()-run.rs)/1000;pill('● '+mmss(s),CVW-108,14,'#000a','#ff6b5e')}
- if(E&&!E.m){x.textAlign='center';x.fillStyle='#000b';x.beginPath();x.roundRect(60,CVH/2-28,CVW-120,56,14);x.fill();x.fillStyle='#fff';x.fillText(VIEWN[E.view]==='Side view'?'Turn side-on and step into view':'Face the camera, step into view',CVW/2,CVH/2);x.textAlign='left'}
+ if(E&&!E.m){x.textAlign='center';x.fillStyle='#000b';x.beginPath();x.roundRect(60,CVH/2-28,CVW-120,56,14);x.fill();x.fillStyle='#fff';x.fillText(E.why==='turn'?'Turn side-on to the phone':E.why==='face'?'Face the phone':E.view==='side'?'Step back: whole body in view':'Step back: hips and arms in view',CVW/2,CVH/2);x.textAlign='left'}
  if(run&&run.cue&&performance.now()<run.cue.until){x.font='600 26px ui-rounded,-apple-system,system-ui,sans-serif';const t=run.cue.txt,w=Math.min(CVW-28,x.measureText(t).width+40);x.textAlign='center';
   x.fillStyle=run.cue.ok?'#157f45e6':'#b42318e6';x.beginPath();x.roundRect((CVW-w)/2,CVH-78,w,52,26);x.fill();x.fillStyle='#fff';x.fillText(t,CVW/2,CVH-51);x.textAlign='left'}
 }
@@ -982,19 +1034,23 @@ function loadMP(){
  if(MP.p)return MP.p;MP.st='loading';MP.msg='Loading pose model…';mpNote();
  MP.p=(async()=>{
   if(!window.Vision)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/vision_bundle.js';s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>no(new Error('MediaPipe script blocked'));document.head.appendChild(s)});
-  const V=window.Vision;let local=null;
-  try{const r=await fetch('mp/pose_landmarker_lite.b64.txt');if(r.ok){const t=(await r.text()).trim(),bin=atob(t);local=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)local[i]=bin.charCodeAt(i)}}catch(e){}
-  const tries=[...(local?[['mp',local]]:[]),['https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm','https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task']];let err;
-  for(const[w,mdl]of tries)for(const dg of['GPU','CPU']){try{const fs=await V.FilesetResolver.forVisionTasks(w);
+  const V=window.Vision,G='https://storage.googleapis.com/mediapipe-models/pose_landmarker/',W='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.2.3/wasm';
+  /* Full model first: it is clearly steadier than lite on side views and on a limb hidden behind the body,
+     and recent phones run it at camera speed. Lite stays as the fallback. */
+  let full=null,lite=null;
+  try{const r=await fetch('mp/pose_landmarker_full.task');if(r.ok)full=new Uint8Array(await r.arrayBuffer())}catch(e){}
+  if(!full)try{const r=await fetch('mp/pose_landmarker_lite.b64.txt');if(r.ok){const t=(await r.text()).trim(),bin=atob(t);lite=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)lite[i]=bin.charCodeAt(i)}}catch(e){}
+  const tries=[...(full?[['mp',full,'full']]:[]),...(lite?[['mp',lite,'lite']]:[]),[W,G+'pose_landmarker_full/float16/1/pose_landmarker_full.task','full'],[W,G+'pose_landmarker_lite/float16/1/pose_landmarker_lite.task','lite']];let err;
+  for(const[w,mdl,kind]of tries)for(const dg of['GPU','CPU']){try{const fs=await V.FilesetResolver.forVisionTasks(w);
    MP.pl=await V.PoseLandmarker.createFromOptions(fs,{baseOptions:{...(typeof mdl==='string'?{modelAssetPath:mdl}:{modelAssetBuffer:mdl.slice()}),delegate:dg},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minTrackingConfidence:.5});
-   MP.st='ready';MP.msg=`Pose model ready (MediaPipe, ${dg}).`;mpNote();return MP.pl}catch(e){err=e}}
+   MP.st='ready';MP.msg=`Pose model ready (MediaPipe ${kind}, ${dg}).`;mpNote();return MP.pl}catch(e){err=e}}
   throw err||new Error('failed')})().catch(e=>{MP.st='fail';MP.msg='Pose model could not load here, so the demo camera is used. ('+String(e&&e.message||e).slice(0,80)+')';MP.p=null;mpNote();return null});
  return MP.p}
 
 /* ---------- Form check: a run (camera, video file or demo camera) ---------- */
 const RECM=typeof MediaRecorder!=='undefined'?['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>{try{return MediaRecorder.isTypeSupported(t)}catch(e){return false}}):null;
 function FormRun(o){
- const R={...o,E:null,T:null,cue:null,log:[],res:[],stop:false,raf:0,mr:null,chunks:[],t0:performance.now(),rs:0,lastP:null,sm:null,vid:null,stream:null,mpT:0};
+ const R={...o,E:null,T:null,cue:null,log:[],res:[],stop:false,raf:0,mr:null,chunks:[],t0:performance.now(),rs:0,lastP:null,K:mkTrack(),vid:null,stream:null,mpT:0};
  const x=o.cv.getContext('2d');
  R.setEx=(id,view)=>{R.id=id;R.view=view||views(id)[0];R.E=mkEng(R.id,R.view,{cue:(t,ok)=>R.say(t,ok),rep:(r,said)=>{R.res.push(r.ok);
    R.log.push({t:R.now(),txt:r.ok?`Rep ${r.n} good`:`Rep ${r.n}: ${r.f.join(', ')}`,ok:r.ok,ex:exById(R.id).n,rep:r.n});
@@ -1005,7 +1061,7 @@ function FormRun(o){
   if(R.voice&&(!soft||performance.now()-VO.last>2600))say(soft?'Good':txt);o.onCue&&o.onCue(txt,ok)};
  R.setEx(o.id,o.view);
  async function startSrc(){
-  if(R.src==='cam'){try{R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.srcObject=R.stream;await R.vid.play();R.mirror=true}
+  if(R.src==='cam'){try{R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.srcObject=R.stream;await R.vid.play();R.mirror=true}
    catch(e){R.src='demo';R.note='Camera is blocked here (the preview frame does not allow it). Showing the demo camera instead. Open the app in a phone browser to use your camera, or pick a video file.'}}
   if(R.src==='file'){R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.src=URL.createObjectURL(R.file);R.vid.onended=()=>{R.ended=1;o.onEnd&&o.onEnd()};try{await R.vid.play()}catch(e){R.src='demo';R.note='That video could not be played here.'}}
   if(R.src!=='demo'){const pl=await loadMP();if(!pl){R.src='demo';R.note=MP.msg;R.stopSrc()}}
@@ -1016,8 +1072,11 @@ function FormRun(o){
   if(R.src==='demo'){const s=R.simE?R.simE():tlAt(R.T,t);if(R.simE)t=s.t;const sm=simPose(R.id,R.view,s.e,s.f,o.dev);drawScene(x,sm);P=sm.P}
   else if(R.vid&&R.vid.readyState>=2){const vw=R.vid.videoWidth,vh=R.vid.videoHeight,sc=Math.max(CVW/vw,CVH/vh),w=vw*sc,h=vh*sc;
    x.save();if(R.mirror){x.translate(CVW,0);x.scale(-1,1)}x.drawImage(R.vid,(CVW-w)/2,(CVH-h)/2,w,h);x.restore();
-   if(MP.pl){const ts=Math.max(R.mpT+1,now);R.mpT=ts;try{const res=MP.pl.detectForVideo(o.cv,ts),lm=res.landmarks&&res.landmarks[0];
-    if(lm){const raw=lm.map(p=>[p.x*CVW,p.y*CVH,p.visibility==null?1:p.visibility]);R.sm=R.sm?R.sm.map((q,i)=>[q[0]+(raw[i][0]-q[0])*.55,q[1]+(raw[i][1]-q[1])*.55,raw[i][2]]):raw;P=R.sm}else R.sm=null}catch(e){}}}
+   /* Run the model on the whole camera frame (not the cropped, mirrored preview), then map the
+      landmarks onto the preview. Parts of you outside the preview crop are still seen. */
+   if(MP.pl){const ts=Math.max(R.mpT+1,now);R.mpT=ts;let raw=null;try{const res=MP.pl.detectForVideo(R.vid,ts),lm=res.landmarks&&res.landmarks[0];
+    if(lm){const x0=(CVW-w)/2,y0=(CVH-h)/2;raw=lm.map(p=>{const X=x0+p.x*w;return[R.mirror?CVW-X:X,y0+p.y*h,p.visibility==null?1:p.visibility,(p.z||0)*w]})}}catch(e){}
+    P=track(R.K,raw,(now-R.t0)/1000)}}
   else{x.fillStyle='#17112e';x.fillRect(0,0,CVW,CVH)}
   if(P&&(!R.paused||!R.paused()))feed(R.E,P,t);else if(!P)R.E.m=null;
   drawOverlay(x,P,R.E,R);R.lastP=P;R.raf=requestAnimationFrame(frame)}
