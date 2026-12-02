@@ -31,8 +31,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerD
     let session = AVAudioSession.sharedInstance()
     if session.category != .playAndRecord {
       try? session.setCategory(.playback, mode: .voicePrompt, options: [.duckOthers])
+      try? session.setActive(true)
     }
-    try? session.setActive(true)
     synth.stopSpeaking(at: .immediate)
     let u = AVSpeechUtterance(string: text)
     u.voice = voice
@@ -42,7 +42,8 @@ final class SpeechBridge: NSObject, WKScriptMessageHandler, AVSpeechSynthesizerD
 
   func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
     // Let other audio (music) come back to full volume.
-    if !synthesizer.isSpeaking {
+    // While a form video records sound, the web view owns the mic session: leave it on.
+    if !synthesizer.isSpeaking, AVAudioSession.sharedInstance().category != .playAndRecord {
       try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
   }
