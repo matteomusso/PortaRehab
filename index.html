@@ -1055,15 +1055,34 @@ function drawOverlay(x,P,E,run){
 }
 
 /* ---------- Form check: voice ---------- */
-const VO={last:0,tts:null,bad:false};
+const VO={last:0,tts:null,errs:0,u:null,st:0,pend:null,tm:0};
 (window.claude&&claude.use?claude.use('tts'):Promise.resolve(null)).then(t=>{VO.tts=t}).catch(()=>{});
-function say(txt,force){
- const now=performance.now();if(!force&&now-VO.last<2500)return;VO.last=now;
+/* Spoken cues. Why cues used to go missing:
+   - a cue within 2.5 s of the last one was dropped; now the newest one waits and plays when the gap is up (if still fresh),
+   - speak() straight after cancel() is silently dropped by Safari and Chrome; now it waits a moment after a cancel,
+   - Chrome can garbage-collect an utterance mid-speech, or get stuck "paused" or "speaking"; the utterance is kept, resume() is called, and a stuck voice is reset,
+   - one speech error (for example while the camera or mic starts) turned the voice off for the rest of the session; now only repeated errors switch to the fallback voice, and only for a while. */
+const NSPK=()=>window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.samSpeak;
+function sayNow(txt){
+ VO.last=performance.now();
  /* In the iPhone app, the phone's own voice speaks the cues (AVSpeechSynthesizer), even with the silent switch on. */
- const nv=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.samSpeak;if(nv){try{nv.postMessage({t:txt,rate:1.08});return}catch(e){}}
- if(!VO.bad&&'speechSynthesis' in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.rate=1.08;u.onerror=ev=>{if(ev.error!=='interrupted'&&ev.error!=='canceled'){VO.bad=true;if(VO.tts)VO.tts.speak(txt).catch(()=>{})}};speechSynthesis.speak(u);return}catch(e){VO.bad=true}}
- if(VO.tts)VO.tts.speak(txt,{rate:1.15}).catch(()=>{})}
-function unlockVoice(){if(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.samSpeak)return;try{if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+ const nv=NSPK();if(nv){try{nv.postMessage({t:txt,rate:1.08});return}catch(e){}}
+ const fb=()=>{if(VO.tts)VO.tts.speak(txt,{rate:1.15}).catch(()=>{})};
+ if(!('speechSynthesis' in window)||(VO.errs>=3&&VO.tts&&performance.now()-VO.errAt<30000))return fb();
+ try{const ss=speechSynthesis,busy=ss.speaking||ss.pending;
+  if(busy||ss.paused)ss.cancel();
+  const go=()=>{try{const u=new SpeechSynthesisUtterance(txt);u.rate=1.08;u.lang='en-US';VO.u=u;VO.st=performance.now();
+    u.onend=()=>{VO.errs=0;if(VO.u===u)VO.u=null};
+    u.onerror=ev=>{if(VO.u===u)VO.u=null;if(ev.error==='interrupted'||ev.error==='canceled')return;VO.errs++;VO.errAt=performance.now();if(VO.errs>=3)fb()};
+    ss.resume();ss.speak(u)}catch(e){fb()}};
+  if(busy)setTimeout(go,80);else go()}catch(e){fb()}}
+function say(txt,force){
+ const now=performance.now();clearTimeout(VO.tm);VO.pend=null;
+ if(force||now-VO.last>=2500)return sayNow(txt);
+ /* too soon after the last cue: play this one when the gap is up, unless a newer cue replaces it */
+ VO.pend={txt,at:now};VO.tm=setTimeout(()=>{const p=VO.pend;VO.pend=null;if(p&&performance.now()-p.at<4000)sayNow(p.txt)},2500-(now-VO.last))}
+function unlockVoice(){VO.errs=0;if(NSPK())return;try{if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}}
+function stopVoice(){clearTimeout(VO.tm);VO.pend=null}
 
 /* ---------- Form check: MediaPipe ---------- */
 const MP={st:'idle',pl:null,p:null,msg:'',subs:new Set()};
@@ -1102,12 +1121,45 @@ function FormRun(o){
   if(R.voice&&(!soft||performance.now()-VO.last>2600))say(soft?'Good':txt);o.onCue&&o.onCue(txt,ok)};
  R.setEx(o.id,o.view);
  async function startSrc(){
-  if(R.src==='cam'){try{R.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.srcObject=R.stream;await R.vid.play();R.mirror=true}
+  if(R.src==='cam'){try{await camOpen(true);R.mirror=true}
    catch(e){R.src='demo';R.note='Camera is blocked here (the preview frame does not allow it). Showing the demo camera instead. Open the app in a phone browser to use your camera, or pick a video file.'}}
   if(R.src==='file'){R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.src=URL.createObjectURL(R.file);R.vid.onended=()=>{R.ended=1;o.onEnd&&o.onEnd()};try{await R.vid.play()}catch(e){R.src='demo';R.note='That video could not be played here.'}}
   if(R.src!=='demo'){const pl=await loadMP();if(!pl){R.src='demo';R.note=MP.msg;R.stopSrc()}}
   o.onStat&&o.onStat()}
- R.stopSrc=()=>{if(R.stream)R.stream.getTracks().forEach(t=>t.stop());if(R.mic){R.mic.getTracks().forEach(t=>t.stop());R.mic=null}if(R.vid){R.vid.pause();if(R.src==='file')URL.revokeObjectURL(R.vid.src)}R.stream=null};
+ /* The camera. Why it used to cut out during reps:
+    - recording with sound asked for the mic in a second request after the camera was running; on iPhones a second
+      capture request can stop the camera that is already running. Now camera and mic are asked for in one request.
+    - the camera's <video> was never added to the page, and a detached video can be paused by the phone (for example
+      when a spoken cue starts). Now it sits in the page (invisible) and is played again if anything pauses it.
+    - the screen wake lock is dropped by the browser whenever the page is hidden and was never asked for again, so
+      the screen could dim and lock mid-set. Now it is asked for again.
+    - nothing restarted the camera if the phone stopped it (screen lock, a call, Siri, another app). Now it restarts. */
+ const VC={video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}}};
+ const wantMic=()=>R.rec&&RECMA&&o.cv.captureStream&&typeof MediaRecorder!=='undefined';
+ async function camOpen(first){
+  let st=null;
+  if(first&&wantMic())try{st=await navigator.mediaDevices.getUserMedia({...VC,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}catch(e){st=null}
+  if(!st)st=await navigator.mediaDevices.getUserMedia({...VC,audio:false});
+  if(R.stop){st.getTracks().forEach(t=>t.stop());return}
+  const old=R.stream;R.stream=new MediaStream(st.getVideoTracks());
+  if(first){const a=st.getAudioTracks();if(a.length)R.mic=new MediaStream(a)}else st.getAudioTracks().forEach(t=>t.stop());
+  if(old)old.getVideoTracks().forEach(t=>t.stop());
+  if(!R.vid){R.vid=document.createElement('video');R.vid.playsInline=true;R.vid.muted=true;R.vid.setAttribute('playsinline','');R.vid.setAttribute('muted','');R.vid.autoplay=true;
+   R.vid.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none;z-index:-1';R.vid.setAttribute('aria-hidden','true');document.body.appendChild(R.vid);
+   R.vid.addEventListener('pause',()=>{if(!R.stop&&R.src==='cam')setTimeout(()=>{if(!R.stop&&R.vid&&R.vid.paused)R.vid.play().catch(()=>{})},50)})}
+  R.vid.srcObject=R.stream;await R.vid.play();camFlag(true);
+  R.stream.getVideoTracks().forEach(t=>{t.onended=()=>camLost('ended');t.onmute=()=>{R.muteAt=performance.now()};t.onunmute=()=>{R.muteAt=0}});
+  R.camErr=0;R.muteAt=0}
+ async function camLost(){
+  if(R.stop||R.src!=='cam'||R.reopening||document.hidden||(R.camErr||0)>=4||performance.now()<(R.retryAt||0))return;R.reopening=true;
+  try{await camOpen(false)}catch(e){R.camErr=(R.camErr||0)+1;R.retryAt=performance.now()+1500}
+  R.reopening=false}
+ const wake=()=>{if(R.src==='cam'&&!R.stop&&navigator.wakeLock&&!document.hidden&&(!R.wl||R.wl.released))navigator.wakeLock.request('screen').then(w=>R.wl=w).catch(()=>{})};
+ R.onVis=()=>{if(document.hidden||R.stop||R.src!=='cam')return;wake();R.camErr=0;R.retryAt=0;
+  const t=R.stream&&R.stream.getVideoTracks()[0];if(!t||t.readyState==='ended')camLost();else if(R.vid&&R.vid.paused)R.vid.play().catch(()=>{})};
+ document.addEventListener('visibilitychange',R.onVis);
+ const camFlag=on=>{const h=NSPK();if(h&&R.src==='cam')try{h.postMessage({cam:on})}catch(e){}};
+ R.stopSrc=()=>{document.removeEventListener('visibilitychange',R.onVis);if(R.stream)camFlag(false);if(R.stream)R.stream.getTracks().forEach(t=>{t.onended=null;t.stop()});if(R.mic){R.mic.getTracks().forEach(t=>t.stop());R.mic=null}if(R.vid){R.vid.pause();if(R.src==='file')URL.revokeObjectURL(R.vid.src);if(R.vid.parentNode)R.vid.remove()}R.stream=null};
  function frame(){
   if(R.stop)return;const now=performance.now();let P=null,t=(now-R.t0)/1000;
   if(R.src==='demo'){const s=R.simE?R.simE():tlAt(R.T,t);if(R.simE)t=s.t;const sm=simPose(R.id,R.view,s.e,s.f,o.dev);drawScene(x,sm);P=sm.P}
@@ -1119,16 +1171,21 @@ function FormRun(o){
     if(lm){const x0=(CVW-w)/2,y0=(CVH-h)/2;raw=lm.map(p=>{const X=x0+p.x*w;return[R.mirror?CVW-X:X,y0+p.y*h,p.visibility==null?1:p.visibility,(p.z||0)*w]})}}catch(e){}
     P=track(R.K,raw,(now-R.t0)/1000)}}
   else{x.fillStyle='#17112e';x.fillRect(0,0,CVW,CVH)}
+  if(R.src==='cam'&&!document.hidden){const tr=R.stream&&R.stream.getVideoTracks()[0];
+   if(!tr||tr.readyState==='ended'||(R.muteAt&&now-R.muteAt>2000)){R.muteAt=0;camLost()}
+   else if(R.vid&&R.vid.paused&&!R.reopening)R.vid.play().catch(()=>{});
+   if(R.camErr>=4){x.fillStyle='#000a';x.fillRect(0,CVH/2-30,CVW,60);x.fillStyle='#fff';x.textAlign='center';x.font='600 20px ui-rounded,-apple-system,system-ui,sans-serif';x.fillText('Camera stopped. Another app may be using it.',CVW/2,CVH/2+7);x.textAlign='left'}
+   else if(R.reopening||!R.vid||R.vid.readyState<2){x.fillStyle='#000a';x.fillRect(0,CVH/2-30,CVW,60);x.fillStyle='#fff';x.textAlign='center';x.font='600 22px ui-rounded,-apple-system,system-ui,sans-serif';x.fillText('Camera restarting…',CVW/2,CVH/2+8);x.textAlign='left'}}
   if(P&&(!R.paused||!R.paused()))feed(R.E,P,t);else if(!P)R.E.m=null;
   drawOverlay(x,P,R.E,R);R.lastP=P;R.raf=requestAnimationFrame(frame)}
  R.start=async()=>{await startSrc();if(R.rec&&RECM&&o.cv.captureStream){
    /* Sound for the saved video: the microphone, with echo cancelling off so the spoken cues from the phone's speaker are kept too.
       If the mic is refused, the video still records, silent. */
    const vs=o.cv.captureStream(30);let mt=RECM;
-   if(R.src==='cam'&&RECMA){try{R.mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}});R.mic.getAudioTracks().forEach(t=>vs.addTrack(t));mt=RECMA}catch(e){R.mic=null}}
+   if(R.src==='cam'&&RECMA&&R.mic){R.mic.getAudioTracks().forEach(t=>vs.addTrack(t));mt=RECMA}
    R.mt=mt;try{R.mr=new MediaRecorder(vs,{mimeType:mt,videoBitsPerSecond:1500000,audioBitsPerSecond:96000});R.chunks=[];R.mr.ondataavailable=ev=>{if(ev.data.size)R.chunks.push(ev.data)};R.mr.start(1000);R.rs=performance.now()}catch(e){R.mr=null}}
-  if(R.src==='cam'&&navigator.wakeLock)navigator.wakeLock.request('screen').then(w=>R.wl=w).catch(()=>{});R.raf=requestAnimationFrame(frame);o.onStat&&o.onStat()};
- R.end=()=>new Promise(done=>{R.stop=true;cancelAnimationFrame(R.raf);R.stopSrc();if(R.wl)R.wl.release().catch(()=>{});
+  wake();R.raf=requestAnimationFrame(frame);o.onStat&&o.onStat()};
+ R.end=()=>new Promise(done=>{R.stop=true;cancelAnimationFrame(R.raf);R.stopSrc();stopVoice();if(R.wl)R.wl.release().catch(()=>{});
   const thumb=(()=>{try{const c=document.createElement('canvas');c.width=90;c.height=120;c.getContext('2d').drawImage(o.cv,0,0,90,120);return c.toDataURL('image/jpeg',.6)}catch(e){return ''}})();
   const meta={dur:R.mr?(performance.now()-R.rs)/1000:R.now(),log:R.log,res:R.res,thumb};
   if(!R.mr||R.mr.state==='inactive')return done({...meta,blob:null});
