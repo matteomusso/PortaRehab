@@ -1,0 +1,78 @@
+# Builds the PortaRehab iPhone app on a free GitHub macOS runner and publishes an unsigned
+# PortaRehab.ipa to the "iphone-app" release. Install it with Sideloadly (see ios/README.md).
+name: iPhone app
+
+on:
+  push:
+    branches: [main, ios-app]
+    paths: ['ios/**', 'index.html', 'mp/**', 'models/gemma3-1b/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy the web app and join the Gemma model
+        run: |
+          mkdir -p ios/www ios/Model
+          cp index.html ios/www/
+          cp -R mp ios/www/
+          cat models/gemma3-1b/part0{0,1,2,3,4,5,6} > ios/Model/gemma3-1b-it-int4.litertlm
+          echo "1325ae366d31950f137c9c357b9fa89448b176d76998180c08ceaca78bba98be  ios/Model/gemma3-1b-it-int4.litertlm" | shasum -a 256 -c
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen generate
+
+      - name: Build (unsigned)
+        env:
+          GIT_LFS_SKIP_SMUDGE: "1"
+        run: |
+          set -o pipefail
+          cd ios
+          xcodebuild -version
+          xcodebuild -project PortaRehab.xcodeproj -scheme PortaRehab -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            -scmProvider system -skipPackagePluginValidation \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log | grep -E "error:|warning: .*SamBridge|BUILD (SUCCEEDED|FAILED)|\*\*" || true
+          test -d build/Build/Products/Release-iphoneos/PortaRehab.app
+
+      - name: Show build errors
+        if: failure()
+        run: grep -n -B2 -A8 "error:" ios/build.log | head -200 || tail -100 ios/build.log
+
+      - name: Package the .ipa
+        run: |
+          mkdir Payload
+          cp -R ios/build/Build/Products/Release-iphoneos/PortaRehab.app Payload/
+          ls -la Payload/PortaRehab.app Payload/PortaRehab.app/Frameworks || true
+          zip -qry -1 PortaRehab.ipa Payload
+          ls -lh PortaRehab.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PortaRehab-ipa
+          path: PortaRehab.ipa
+          compression-level: 0
+          retention-days: 30
+
+      - name: Publish to the iphone-app release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view iphone-app >/dev/null 2>&1 || gh release create iphone-app --prerelease \
+            --target "$GITHUB_SHA" --title "PortaRehab iPhone app" \
+            --notes "Unsigned iPhone app with Ask Sam running Gemma 3 1B on the phone. Download PortaRehab.ipa and install it with Sideloadly on Windows: see ios/README.md. Rebuilt automatically when the app changes."
+          gh release upload iphone-app PortaRehab.ipa --clobber
