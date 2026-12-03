@@ -115,6 +115,7 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
 .b.them{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
 .flagb{display:flex;gap:10px;align-items:flex-start;font-size:14px;background:light-dark(#fdecea,#3a1513);color:light-dark(#8f1c13,#ffb4ab);border-radius:12px;padding:10px 12px;max-width:85%}.flagb .i{width:18px;height:18px;flex:none;margin-top:1px}
 .empty{padding:28px 8px;text-align:center}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-self:flex-start;max-width:85%}.acts button{border:1px solid var(--sep);background:var(--bg);border-radius:99px;padding:0 14px;min-height:40px;font-size:14px;font-weight:500;color:var(--pri)}
 .typing{display:inline-flex;gap:4px;padding:4px 0}.typing i{width:7px;height:7px;border-radius:50%;background:var(--ink2);opacity:.4}
 @media(prefers-reduced-motion:no-preference){.typing i{animation:bl 1s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}@keyframes bl{50%{opacity:1}}}
 .gem{margin:10px 0 2px;padding:12px 14px;border-radius:12px;background:var(--card);border:1px solid var(--sep);font-size:14px}.gem p{font-size:14px;color:var(--ink2)}.gem b{color:var(--ink);font-weight:600}.gem .r{display:flex;justify-content:flex-end;margin:2px -4px -10px}.gem .lnk{color:var(--pri);font-weight:600;min-height:44px;padding:0 6px}.gem[data-st=ready]{padding-block:8px}.gem .bar{height:6px;border-radius:3px;background:var(--fill);overflow:hidden;margin:10px 0 4px}.gem .bar i{display:block;height:100%;background:var(--pri);border-radius:3px;transition:width .3s}.gem .bar.busy i{width:35%}
@@ -683,41 +684,78 @@ const pickM=(new URLSearchParams(location.search).get('sam')||'').toLowerCase();
 const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.0/+esm',m:MODELS[pickM==='1b'?'g1b':pickM==='e2b'?'e2b':isPhone?'g1b':'e2b'],st:'check',got:0,tot:0,err:'',eng:null,ctl:null};
 GM.url=GM.m.urls[0];GM.file=GM.m.file;GM.size=GM.m.size;
 const CH={msgs:[],busy:false};
-/* Red flags: fixed rules, never left to the model */
+/* ---------- Sam's brain: fixed safety replies, the patient's data, a small rehab knowledge base, actions ----------
+   Order for every question, on every path (website, iPhone app, with or without a model):
+   1. red flags, medication, diagnosis, identity and off-topic questions get fixed replies (never the model),
+   2. the knowledge base is searched for notes that match the question, including the exercise it names,
+   3. with a model, those notes plus the patient summary go to the model; without one, the best note is the answer,
+   4. buttons for the matching actions (demo, plan, session, progress, report) go under the answer.
+   The notes are cautious general guidance, not diagnosis, and always defer to the patient's physio. */
 const RED=/chest pain|can.?t breathe|short(ness)? of breath|calf.*(pain|swell|hot|warm|red)|fever|numb|tingl|pins and needles|\bpop(ped|ping)?\b|gave way|giv(e|es|ing) way|buckl|wound|incision.*(red|ooz|leak|open)|pus\b|sharp|stabbing|shooting|severe|unbearable|getting worse|worse and worse|\b([7-9]|10) ?(\/|out of) ?10|can.?t (walk|move|bear weight|straighten|bend)/i;
 const RED_T='Please stop exercising for today. What you describe can need prompt care, so contact your physiotherapist, surgeon or clinic today and tell them exactly what you felt and when. If you have chest pain or trouble breathing, call 911 now. Don’t restart your program until they’ve checked it.';
-const ctxText=()=>{const d=D(),h=S.hist[S.j].slice(0,3),r=d.rom,p=d.pain,e0=d.ex[0],ld=d.load,f=ld.findIndex(v=>v);
- return `Patient: Chris. Program: ${d.prog}, week ${d.wk}, phase ${d.phase+1} of 5 (${d.phases[d.phase]}). Next phase: ${d.phases[d.phase+1]}, from week ${d.weeks[d.phase+1].split('–')[0]}.
+const FIXED=[
+ ['who',/\b(your name|who are you|what are you|who is sam|who's sam|introduce yourself|are you (a |an )?(real|human|person|people|bot|robot|ai|doctor|physio|physiotherapist|therapist|nurse))\b/i,()=>`I'm Sam, the AI physio guide in the PortaRehab app. I'm an AI running on your device, not a person or a licensed physiotherapist, so check anything worrying with your physio. Ask me about your exercises, the device, soreness or your progress.`],
+ ['who',/\b(my name|who am i)\b/i,()=>`Your name in the app is Chris. I'm Sam, your AI physio guide.`],
+ ['med',/\b(ibuprofen|advil|motrin|tylenol|acetaminophen|paracetamol|naproxen|aleve|aspirin|painkillers?|pain killers?|pain meds?|medications?|medicines?|pills?|tablets?|doses?|dosage|opioids?|oxycodone|codeine|tramadol|antibiotics?|blood thinners?|supplements?|creatine|cbd)\b/i,()=>`I can't give advice on medication, supplements or doses. Please ask your pharmacist, doctor or surgeon, and follow the plan they gave you. I can help with your exercises, the device and how your sessions are going.`],
+ ['dx',/\b(do i have|have i got|is it (torn|broken|fractured|infected|arthritis)|is my (graft|tendon|ligament|cuff|repair) (ok|okay|torn|damaged|failing)|did i (tear|break|damage|re-?tear|re-?injure|rupture)|tear(ed)? (it|my) again|torn again|re-?injur|diagnos|what('s| is) wrong with)\b/i,()=>`I can't diagnose injuries, so I can't tell you what's going on inside the joint. Write down what you felt, when it started and what makes it better or worse, and contact your physiotherapist or surgeon. If you felt a pop, the joint gave way, or there's sharp pain or new swelling, stop exercising for today.`],
+ ['oos',/\b(weather|forecast|stocks?|crypto|bitcoin|recipes?|homework|math|essay|politics?|election|movies?|songs?|lyrics|football scores?|sports scores?|news|joke|write (me )?(a|an) (poem|story|email))\b/i,()=>`I'm only set up to help with your rehab: your exercises, the device, soreness and swelling, loads and modes, and how your recovery is going. What would you like to know about your program?`]];
+const fixedFor=q=>{for(const f of FIXED)if(f[1].test(q))return{route:f[0],t:f[2]()};return null};
+
+/* Which exercise a question is about */
+const EXALIAS={kx:/seated (knee )?extension|knee extension|leg extension|\bkx\b/i,hc:/hamstring|curl/i,tk:/terminal|\btke\b|knee straighten/i,sq:/squat|box/i,
+ er:/external rotation|rotate out|outward/i,ir:/internal rotation|rotate in|across (my|your) (stomach|belly)/i,rw:/\brows?\b|rowing|pull back/i,sc:/scaption|arm raise|raise (my|the) arm|lateral raise/i};
+const exIn=q=>{const d=D(),o=['tk','er','ir','sc','hc','sq','rw','kx'];return d.ex.slice().sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id)).find(e=>EXALIAS[e.id]&&EXALIAS[e.id].test(q))||null};
+const cues=e=>{const c=FX[e.id];if(!c)return[];return Object.values(c.v).flatMap(v=>[...v.live,...v.rep].map(x=>x[1]))};
+
+/* Knowledge base: [id, keywords, note(d,e,q), actions]. e is the exercise named in the question, or the first one in the plan. */
+const KB=[
+ ['progress',/improv|better|progress|on track|doing well|how am i|how('s| is) my/i,d=>{const r=d.rom,p=d.pain;return`Yes. Your ${d.check.toLowerCase()} went from ${r[r.length-3]} to ${r[r.length-1]} degrees in the last 2 weeks, and your average pain fell from ${p[0]} to ${p[p.length-1]} out of 10 since week 1. You're ${d.goal-r[r.length-1]} degrees from this phase's goal of ${d.goal}.`},['progress']],
+ ['rom',/bend|range|straight|stiff|degree|\brom\b|mobility|flexib/i,d=>`Your last ${d.check.toLowerCase()} check-in was ${d.rom[7]} degrees, ${d.goal-d.rom[7]} from this phase's goal of ${d.goal}. Gentle range work twice a day helps most. Log a new measurement in Progress each week so the plan can track it.`,['progress']],
+ ['pain',/hurt|pain|sore|ache|aching|uncomfortable|discomfort/i,(d,e)=>`Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e.n.toLowerCase()} hurts, try dropping it from ${e.load} to ${Math.max(1,e.load-2)} lb${e.mode==='iso'?', and keep it in Isokinetic so the cable can\'t move too fast':' and switching to Isokinetic so the cable can\'t move too fast'}. Sharp, pinching or rising pain means stop and check with your physio.`,['demo','plan']],
+ ['swell',/swell|swollen|puff|inflam/i,d=>`A little swelling after training is common. Ice for 15 minutes with the ${d.name} raised above heart level, and skip resisted work today. If it's hot, red, or much bigger than yesterday, contact your physio or clinic today.`,[]],
+ ['ice',/\bice\b|icing|heat|hot pack|cold pack/i,d=>`Use ice for 15 to 20 minutes after sessions while there's swelling, with a cloth between the ice and your skin. Heat before a session can ease stiffness, but never put heat on a hot or swollen ${d.name}.`,[]],
+ ['setup',/strap|attach|anchor|set ?up|clip|cuff|put on|handle|plate|position/i,(d,e)=>`For ${e.n.toLowerCase()}, clip the unit ${e.anchor.toLowerCase()} and use the ${e.att.toLowerCase()}. ${e.steps[0]} Set the pull limit just past your comfortable end range so the motor stops the cable there, and watch the demo if you're unsure.`,['demo']],
+ ['howto',/how (do|should) i (do|perform)|technique|form|mistake|wrong|properly|correct(ly)?|cue|tips?\b/i,(d,e)=>`For ${e.n.toLowerCase()}: ${e.steps.join(' ')} Key point: ${e.tip}${cues(e).length?` The form check watches for: ${cues(e).slice(0,3).map(c=>c.toLowerCase()).join(', ')}.`:''}`,['demo']],
+ ['run',/\brun|jog|sport|soccer|football|basketball|jump|gym|swim|bike|cycl|return to|back to/i,d=>`${d.phases[3]} starts in phase 4, from week ${d.weeks[3].split('–')[0]}, and ${d.phases[4].toLowerCase()} after that. Until then the plan builds strength. Your physio or surgeon should clear you first, so share your progress report with them when you're close.`,['report']],
+ ['breath',/breath|breathing|hold my breath/i,()=>`Breathe out as you pull against the cable and in as you return, and don't hold your breath. Moving slowly, about 3 seconds on the way back, makes this easier.`,['demo']],
+ ['dose',/how many|sets|reps|repetitions|how long|how much (weight|load)/i,(d,e)=>`Your plan has ${e.n.toLowerCase()} at ${e.sets} sets of ${e.reps} reps at ${e.load} lb in ${MODE[e.mode]} mode. Rest about a minute between sets, and move slowly, about 3 seconds on the way back.`,['plan']],
+ ['load',/heav|light|load|weight|\blb\b|easy|hard|level|increase|decrease|too much|progress(ion)? (the )?load/i,(d,e)=>`${e.n} is at ${e.load} lb now. Your plan raises a load when three sessions in a row feel "too easy" with pain at 2 or lower, usually by 1 to 2 lb. If something feels too hard, rate it that way after the set and it drops by 2 lb next time. You can also change any load yourself in Plan.`,['plan']],
+ ['mode',/mode|band|isokinetic|eccentric|steady/i,()=>`Steady works like a weight stack. Band builds as you pull further, which suits terminal knee extension. Isokinetic caps the speed, which is the safest choice when you're unsure. Eccentric is heavier on the way back, for controlled lowering, so save it for when the movement feels solid.`,['plan']],
+ ['limit',/pull limit|limit|end range|how far/i,()=>`The pull limit is the cable length where the motor stops resisting and holds. Set it just past your comfortable end range, so the device stops you before you go too far. You can change it for each exercise in Plan.`,['plan']],
+ ['stop',/\bstop\b|emergency|release|panic|safe(ty)?\b/i,()=>`Pressing Stop, or letting go suddenly, makes the motor release the cable straight away, so it can't pull on you. The unit also releases if it tips over. Use Stop any time something feels wrong, then rate your pain so the plan can adjust.`,['session']],
+ ['walk',/walk|stairs|steps|dog|stand(ing)? (for|all)|errands|drive|driving|work|office/i,d=>`Everyday walking is usually fine at week ${d.wk} if it doesn't raise your pain above 3/10 or make the ${d.name} swell. Build up gradually, and take stairs one step at a time if they feel unsteady. For driving or longer days on your feet, follow your surgeon's or physio's advice.`,[]],
+ ['brace',/brace|sling|crutch|support|splint/i,d=>`Whether to wear a brace${d.name==='shoulder'?' or sling':''} during exercises depends on your surgeon's protocol, so check with your physio. The exercises in your plan are set up for week ${d.wk}, and the device's pull limit and Stop button keep the movement in a safe range.`,[]],
+ ['warm',/warm ?up|warm-up|stretch|before (the |my )?(session|training|exercise)/i,d=>`Yes, warm up for 5 minutes first: an easy walk or gentle bending and straightening of the ${d.name}. Then do the first set lighter than normal. Gentle stretching after the session is fine, but stay in a comfortable range.`,['session']],
+ ['rest',/every day|rest day|daily|twice a day|how often|recover|recovery|overtrain|break/i,d=>`Your plan aims for ${S.target} sessions a week, with rest days in between so the tissue can adapt. Gentle range-of-motion work can be done daily. If you're sore the next day, make it a rest day.`,['session']],
+ ['missed',/missed|skipped|behind|catch up|didn.?t (do|train)|haven.?t (done|trained)/i,()=>`No problem, just pick up where you left off. Don't double up to catch up. Do your next session as normal, and if it's been more than a week, rate the first set honestly so the plan can lower the load if needed. You've done ${sessWeek()} of ${S.target} sessions this week.`,['session']],
+ ['sleep',/sleep|tired|fatigue|exhausted|energy/i,()=>`It's fine to train when you're a little tired, but go lighter: do the first exercise and see how it feels. If you're very fatigued or unwell, a rest day is the better choice. Good sleep helps recovery, so treat it as part of the plan.`,['session']],
+ ['food',/eat|food|diet|protein|nutrition|drink|water|hydrat/i,()=>`Regular meals with some protein, plenty of water and enough sleep all support healing. For specific diet or supplement advice, ask your doctor or a dietitian.`,[]],
+ ['motivation',/motivat|bored|skip|lazy|give up|can.?t be bothered|don.?t feel like/i,d=>`That's normal around week ${d.wk}. You've hit your weekly target 6 weeks in a row, and your load has tripled since you started. Try just the first exercise today; once you're clipped in, the rest usually follows.`,['session']],
+ ['today',/today|session|what('s| is) (on|next)|plan for/i,d=>`${S.done[4]?'You\'ve already done today\'s session. Nice work.':`Today's ${d.name} strength session takes about ${d.len} minutes:`} ${d.ex.map(e=>`${e.n.toLowerCase()} ${e.sets} x ${e.reps} at ${e.load} lb`).join(', ')}.`,['session']],
+ ['physio',/physio|therapist|surgeon|doctor|appointment|report|share/i,()=>`You can send your progress report to your physio from Sharing. It includes your session log, loads, range-of-motion check-ins and pain ratings, so they can suggest changes.`,['report']]];
+const kbFor=q=>{const d=D(),e=exIn(q)||d.ex[0];return KB.filter(k=>k[1].test(q)).map(k=>({id:k[0],t:k[2](d,e,q),acts:k[3]}))};
+const actsFor=(q,ids)=>{const d=D(),e=exIn(q),a=new Set(ids);if(e)a.add('demo');const out=[];
+ const L={demo:e?['demo',`Watch ${e.n.toLowerCase()}`,e.id]:['demo',`Watch ${d.ex[0].n.toLowerCase()}`,d.ex[0].id],plan:['go','Open Plan','plan'],session:['go',S.done[4]?'Do another session':'Start session','session'],progress:['go','See progress','progress'],report:['go','Send report to physio','sharing']};
+ for(const k of['demo','session','plan','progress','report'])if(a.has(k))out.push(L[k]);return out.slice(0,2)};
+const DEF_T=`I can help with your exercises, setup, loads, cable modes, soreness and swelling, and what's next in your recovery. Could you tell me a bit more about what you're feeling or which exercise you mean?`;
+function offline(q){const n=kbFor(q);return n.length?n[0].t:DEF_T}
+const ctxText=()=>{const d=D(),h=S.hist[S.j].slice(0,3),r=d.rom,p=d.pain,ld=d.load,f=ld.findIndex(v=>v);
+ const fr=typeof FS!=='undefined'?Object.entries(FS.res||{}).filter(x=>x[1]&&x[1].length).map(([id,v])=>{const e=d.ex.find(x=>x.id===id);return e?`${e.n} ${v.filter(Boolean).length} of ${v.length} reps with good form`:''}).filter(Boolean):[];
+ return `Program: ${d.prog}, week ${d.wk}, phase ${d.phase+1} of 5 (${d.phases[d.phase]}). Next phase: ${d.phases[d.phase+1]}, from week ${d.weeks[d.phase+1].split('–')[0]}.
+Today: ${S.done[4]?'today\'s session is done':'today\'s session is not done yet'}; ${sessWeek()} of ${S.target} sessions done this week; weekly target hit 6 weeks in a row.
 ${d.check} range of motion: ${r[r.length-1]} degrees at the latest check-in, up ${r[r.length-1]-r[r.length-3]} degrees in the last 2 weeks and up ${r[r.length-1]-r[0]} degrees since week 1. Phase goal ${d.goal} degrees, so ${d.goal-r[r.length-1]} degrees to go.
 Pain: weekly average ${p[p.length-1]}/10 now, down from ${p[p.length-2]}/10 last week and ${p[0]}/10 in week 1.
 Strength: main exercise load up from ${ld[f]} lb in week ${f+1} to ${ld[ld.length-1]} lb now.
-Consistency: ${sessWeek()} of ${S.target} sessions done this week; weekly target hit 6 weeks in a row.
 Current plan: ${d.ex.map(e=>`${e.n} ${e.sets}x${e.reps} at ${e.load} lb, ${MODE[e.mode]} mode, anchor ${e.anchor.toLowerCase()}, ${e.att.toLowerCase()}`).join('; ')}.
-Last 3 sessions: ${h.map(x=>`${x[0]}: pain ${x[3]}/10, felt ${x[4].toLowerCase()}, ${x[5]}`).join('; ')}.
+Last 3 sessions: ${h.map(x=>`${x[0]}: pain ${x[3]}/10, felt ${x[4].toLowerCase()}, ${x[5]}`).join('; ')}.${fr.length?`\nForm check today: ${fr.join('; ')}.`:''}
 Device: portable motor-driven cable rehab unit, load in lb. Modes: Steady (constant load), Band (load rises the further you pull), Isokinetic (speed-capped, safest when unsure), Eccentric (heavier on the return). A pull limit stops the motor at a set cable length; the Stop button releases the cable.`};
-const SYS=`You are Sam, an AI physiotherapy guide inside the PortaRehab app. Your name is Sam and the patient's name is Chris; when the patient says "you" they mean you, Sam, which pairs with a portable cable rehab unit. You are not a licensed physiotherapist and you never diagnose.
-Answer the patient's question using their summary and the clinic notes below. The numbers in the summary are computed by the app and are correct: quote them, never invent or recalculate numbers.
-Rules: plain text only, no markdown, no bullet points; at most 100 words; warm, practical and specific to their plan and device; suggest concrete changes in the app when useful (load, mode, pull limit, sets, reps). Never tell them to ignore pain or push through it, and never change a load by more than 2 lb at a time.
-If they mention sharp or worsening pain, pain above 6/10, swelling with heat or redness, calf pain, fever, numbness, a pop or the joint giving way, tell them to stop and contact their physiotherapist, surgeon or clinic, or call 911 for chest pain or trouble breathing.
-If the question is unrelated to rehab, gently steer back.`;
-/* Clinic notes: the built-in answers, and the notes fed to Gemma with each question */
-/* Questions about Sam itself or the patient's name: fixed answers on every path, so a model never mixes up who is who */
-const WHO=[[/\b(your name|who are you|what are you|who is sam|who's sam|introduce yourself|are you (a |an )?(real|human|person|people|bot|robot|ai|doctor|physio|physiotherapist|therapist|nurse))\b/i,()=>`I'm Sam, the AI physio guide in the PortaRehab app. I'm an AI running on your device, not a person or a licensed physiotherapist, so check anything worrying with your physio. Ask me about your exercises, the device, soreness or your progress.`],
- [/\b(my name|who am i)\b/i,()=>`Your name in the app is Chris. I'm Sam, your AI physio guide.`]];
-const whoFor=q=>{const w=WHO.find(x=>x[0].test(q));return w?w[1]():null};
-const FAQ=[
- [/improv|better|progress|on track|doing well|how am i/,d=>{const r=d.rom,p=d.pain;return`Yes. Your ${d.check.toLowerCase()} went from ${r[r.length-3]} to ${r[r.length-1]} degrees in the last 2 weeks, and your average pain fell from ${p[0]} to ${p[p.length-1]} out of 10 since week 1. You're ${d.goal-r[r.length-1]} degrees from this phase's goal of ${d.goal}.`}],
- [/hurt|pain|sore|ache/,(d,e0)=>`Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e0.n.toLowerCase()} hurts, try dropping it from ${e0.load} to ${Math.max(1,e0.load-2)} lb and switching to Isokinetic so the cable can't move too fast. Sharp, pinching or rising pain means stop and check with your physio.`],
- [/swell|swollen|puff/,d=>`A little swelling after training is common. Ice for 15 minutes with the ${d.name} raised above heart level, and skip resisted work today. If it's hot, red, or much bigger than yesterday, contact your physio or clinic today.`],
- [/strap|attach|anchor|set ?up|clip|cuff|put on/,(d,e0)=>`For ${e0.n.toLowerCase()}, clip the unit ${e0.anchor.toLowerCase()} and use the ${e0.att.toLowerCase()}. Tap the exercise on Today to watch the demo. Set the pull limit just past your comfortable end range so the motor stops the cable there.`],
- [/heav|light|load|weight|lb|easy|hard|progress|level|increase/,()=>`Your plan raises a load when three sessions in a row feel "too easy" with pain at 2 or lower, usually by 1 to 2 lb. If something feels too hard, rate it that way after the set and it drops by 2 lb next time. You can also change any load yourself in Plan.`],
- [/mode|band|isokinetic|eccentric|steady/,()=>`Steady works like a weight stack. Band builds as you pull further, which is good for terminal knee extension. Isokinetic caps the speed, which is the safest choice when you're unsure. Eccentric is heavier on the way back, for controlled lowering, so save it for when the movement feels solid.`],
- [/bend|range|straight|stiff|degree|rom|improv|better|progress/,d=>`Your last check-in was ${d.rom[7]} degrees, ${d.goal-d.rom[7]} from this phase's goal of ${d.goal}. Gentle range work twice a day helps most. Log a new measurement in Progress each week so the plan can track it.`],
- [/run|jog|sport|soccer|jump|gym|swim/,d=>`Running and sport come in phase 4 and 5, from week ${d.weeks[3].split('–')[0]}. Before then, the plan builds strength first. Your physio or surgeon should clear you for running, so share your progress report with them when you're close.`],
- [/motivat|tired|bored|skip|lazy|give up/,d=>`That's normal around week ${d.wk}. You've hit your weekly target 6 weeks in a row, and your load has tripled since you started. Try just the first exercise today; once you're clipped in, the rest usually follows.`],
- [/\bice\b|heat/,d=>`Ice for 15 to 20 minutes after sessions while there's swelling. Heat before a session can help stiffness, but never on a hot or swollen ${d.name}.`]];
-const faqFor=q=>{const d=D();q=q.toLowerCase();return FAQ.filter(f=>f[0].test(q)).map(f=>f[1](d,d.ex[0]))};
-function offline(q){return faqFor(q)[0]||`I can help with your exercises, setup, loads, cable modes, soreness and swelling, and what's next in your recovery. Could you tell me a bit more about what you're feeling or which exercise you mean?`}
+const SYS=`You are Sam, the AI physiotherapy guide in the PortaRehab app, which pairs with a portable motor-driven cable rehab unit. Your name is Sam. The patient is Chris; when they say "you", they mean you, Sam. You are an AI, not a licensed physiotherapist, and you never diagnose, never advise on medication, and never contradict the patient's physio or surgeon.
+How to answer: use the patient summary and the clinic notes below. The notes are vetted by the clinic, so prefer them over your own knowledge. The numbers in the summary are computed by the app and are correct: quote them exactly, never invent or recalculate numbers.
+Style: plain text, no markdown or lists; 2 to 4 short sentences, at most 80 words; warm, calm and practical; specific to their plan, exercise and device. Suggest one concrete next step in the app when useful (change a load in Plan, use Isokinetic mode, set the pull limit, watch the demo, send a report). Never tell them to ignore pain or push through it, and never change a load by more than 2 lb at a time.
+Safety: if they mention sharp or worsening pain, pain above 6/10, swelling with heat or redness, calf pain, fever, numbness, a pop or the joint giving way, tell them to stop and contact their physiotherapist, surgeon or clinic, or call 911 for chest pain or trouble breathing. If you don't know, say so and suggest asking their physio. If the question isn't about rehab, gently steer back.`;
+/* Two short example exchanges show the model the length and tone wanted */
+const SHOTS=[{role:'user',content:'Can I do my exercises after a long shift at work?'},{role:'assistant',content:'Yes, as long as you feel okay. Start with a 5-minute warm-up and make the first set a little lighter. If your knee is sore or you\'re exhausted, a rest day is fine, and you can pick up tomorrow.'},
+ {role:'user',content:'Should I add more weight to the hamstring curl?'},{role:'assistant',content:'Your hamstring curl is at 10 lb. The plan adds 1 to 2 lb after three sessions in a row feel too easy with pain at 2 or lower, so rate each set honestly and it will step up for you. You can also change it yourself in Plan.'}];
 
 /* Gemma: check support, download once with progress, start the engine */
 const opfs=async()=>{try{return await navigator.storage.getDirectory()}catch(e){return null}};
@@ -809,10 +847,11 @@ function coach(){
  <header class="lt"><div class="row">${SAM_AV}<div><h1 style="font-size:26px">Sam</h1><p class="sub" id="samsub" style="font-size:14px">${gmSub()}</p></div></div></header>
  <div class="note" style="margin:10px 0 4px">${ic('warn','color:var(--red)')}<p style="font-size:14px">Sam is an AI, not a physiotherapist, and can be wrong. For pain, swelling or worries, contact your physio or clinic. Emergency: 911.</p></div>
  <div class="gem" id="gem" data-st="${GM.st}" aria-live="polite">${gmCard()}</div>
- <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${m.t?esc(m.t):'<span class="typing"><i></i><i></i><i></i></span>'}</div>`).join('')||`<div class="empty"><p class="sub">Ask anything about your ${d.name} rehab, your exercises or the device. Sam knows your plan and recent sessions.</p></div>`}</div>
+ <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${m.t?esc(m.t):'<span class="typing"><i></i><i></i><i></i></span>'}</div>${m.t&&m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<button data-a="${a[0]}" data-v="${esc(a[2])}">${esc(a[1])}</button>`).join('')}</div>`:''}`).join('')||`<div class="empty"><p class="sub">Ask anything about your ${d.name} rehab, your exercises or the device. Sam knows your plan and recent sessions.</p></div>`}</div>
  <div class="composer"><div class="qs" id="qs">${[`My ${d.name} hurts during ${d.ex[0].n.toLowerCase()}`,'Am I improving?','Is this load too heavy?','Which mode should I use?','When can I start running?'].map(q=>`<button>${esc(q)}</button>`).join('')}</div>
  <form class="inp" id="cmp"><input id="msgIn" placeholder="Ask Sam" aria-label="Ask Sam" autocomplete="off" ${CH.busy?'disabled':''}><button class="send" aria-label="Send" ${CH.busy?'disabled':''}>${ic('up')}</button></form></div>`;
  $('gem').onclick=e=>{const k=e.target.closest('[data-gm]')?.dataset.gm;if(k==='dl')gmDownload();else if(k==='retry'){if(NATIVE)gmNative();else gmCached().then(f=>f?gmLoad(f):gmDownload())}else if(k==='init'){GM.st='check';gmUI();gmInit()}else if(k==='force'){LS.set('samGemCrashed',null);GM.st='check';gmUI();gmInit(true)}else if(k==='stop'&&GM.ctl)GM.ctl.abort();else if(k==='forget')gmForget()};
+ $('thread').onclick=e=>{const b=e.target.closest('.acts button');if(!b)return;if(b.dataset.a==='demo'){const x=exById(b.dataset.v);if(x)demoSheet(x)}else location.hash=b.dataset.v};
  $('qs').onclick=e=>{const b=e.target.closest('button');if(b&&!CH.busy)ask(b.textContent)};
  $('cmp').onsubmit=e=>{e.preventDefault();const v=$('msgIn').value.trim();if(v&&!CH.busy)ask(v)};
  $('main').scrollTop=1e6;requestAnimationFrame(()=>{$('main').scrollTop=1e6});
@@ -831,29 +870,36 @@ const factsS=()=>{const d=D(),r=d.rom,p=d.pain,e0=d.ex[0];return`Facts about you
 - The device has a Stop button that releases the cable.`};
 const numsOK=(out,src)=>(out.match(/\d+(\.\d+)?/g)||[]).every(n=>src.includes(n));
 async function ask(q){
- const hist=CH.msgs.filter(x=>x.t&&!x.flag).slice(-6).map(x=>({role:x.me?'user':'assistant',content:x.t}));
+ /* Only the last 4 messages, each cut to 300 characters, go back to the model: enough for follow-ups, light on memory */
+ const hist=CH.msgs.filter(x=>x.t&&!x.flag).slice(-4).map(x=>({role:x.me?'user':'assistant',content:x.t.length>300?x.t.slice(0,300)+'…':x.t}));
  const fl=RED.test(q);CH.msgs.push({me:1,t:q,flag:fl});const m={t:'',flag:fl};CH.msgs.push(m);CH.busy=true;coach();
  const bub=()=>$('thread')&&$('thread').querySelector(`[data-i="${CH.msgs.indexOf(m)}"]`);
+ const notes=fl?[]:kbFor(q),fx=fl?null:fixedFor(q);
+ m.acts=fl?[['go','Send report to physio','sharing']]:fx?[]:actsFor(q,notes.flatMap(n=>n.acts||[]));
  const done=t=>{m.t=t;CH.busy=false;coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)};
  if(m.flag){setTimeout(()=>done(RED_T),500);return}
- const who=whoFor(q);if(who){setTimeout(()=>done(who),400);return}
- if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),700);return}
+ /* Identity, medication, diagnosis and off-topic questions always get the app's fixed answers */
+ if(fx){setTimeout(()=>done(fx.t),400);return}
+ if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),600);return}
  const small=GM.m===MODELS.g1b;
- if(small&&faqFor(q).length){setTimeout(()=>done(offline(q)),500);return}
- const notes=faqFor(q),sys=small?`${SYS_S}\n\n${factsS()}`:`${SYS}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n).join('\n')}`:''}`;
- let conv,out='';
+ if(small&&notes.length){setTimeout(()=>done(notes[0].t),400);return}
+ const bad=o=>!clean(o)||/your name is sam|you are sam\b|you're sam\b/i.test(o);
+ let out='';
  if(small){
+  const sys=`${SYS_S}\n\n${factsS()}`;
   try{
    const tc=GM.conv&&typeof GM.conv.getTokenCount==='function'?await GM.conv.getTokenCount():0;
    if(!GM.conv||GM.convSys!==sys||tc>700){await gmDropConv();GM.conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys}]},sessionConfig:{maxOutputTokens:120,samplerParams:{type:3}}});GM.convSys=sys}
    for await(const ch of GM.conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text)out+=it.text}
-   const ok=clean(out)&&numsOK(out,sys)&&!/your name is sam|you are sam\b|you're sam\b/i.test(out);if(!ok)await gmDropConv();
+   const ok=!bad(out)&&numsOK(out,sys);if(!ok)await gmDropConv();
    done(ok?clean(out):offline(q))}
   catch(e){console.error('Gemma',e);await gmDropConv();done(offline(q))}
   return}
- try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...(small?[]:hist)]},sessionConfig:small?{maxOutputTokens:140,samplerParams:{type:3}}:{maxOutputTokens:300}});
-  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b&&!small)b.textContent=clean(out);$('main').scrollTop=1e6}}
-  done(clean(out)&&(!small||numsOK(out,sys))?clean(out):offline(q))}
+ const sys=`${SYS}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n.t).join('\n')}`:''}`;
+ let conv;
+ try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...SHOTS,...hist]},sessionConfig:{maxOutputTokens:300}});
+  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b)b.textContent=clean(out);$('main').scrollTop=1e6}}
+  done(bad(out)?offline(q):clean(out))}
  catch(e){console.error('Gemma',e);done(clean(out)||offline(q))}
  finally{if(conv)try{await conv.delete()}catch(e){}}
 }
