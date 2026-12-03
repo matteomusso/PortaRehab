@@ -695,12 +695,16 @@ Consistency: ${sessWeek()} of ${S.target} sessions done this week; weekly target
 Current plan: ${d.ex.map(e=>`${e.n} ${e.sets}x${e.reps} at ${e.load} lb, ${MODE[e.mode]} mode, anchor ${e.anchor.toLowerCase()}, ${e.att.toLowerCase()}`).join('; ')}.
 Last 3 sessions: ${h.map(x=>`${x[0]}: pain ${x[3]}/10, felt ${x[4].toLowerCase()}, ${x[5]}`).join('; ')}.
 Device: portable motor-driven cable rehab unit, load in lb. Modes: Steady (constant load), Band (load rises the further you pull), Isokinetic (speed-capped, safest when unsure), Eccentric (heavier on the return). A pull limit stops the motor at a set cable length; the Stop button releases the cable.`};
-const SYS=`You are Sam, an AI physiotherapy guide inside the PortaRehab app, which pairs with a portable cable rehab unit. You are not a licensed physiotherapist and you never diagnose.
+const SYS=`You are Sam, an AI physiotherapy guide inside the PortaRehab app. Your name is Sam and the patient's name is Chris; when the patient says "you" they mean you, Sam, which pairs with a portable cable rehab unit. You are not a licensed physiotherapist and you never diagnose.
 Answer the patient's question using their summary and the clinic notes below. The numbers in the summary are computed by the app and are correct: quote them, never invent or recalculate numbers.
 Rules: plain text only, no markdown, no bullet points; at most 100 words; warm, practical and specific to their plan and device; suggest concrete changes in the app when useful (load, mode, pull limit, sets, reps). Never tell them to ignore pain or push through it, and never change a load by more than 2 lb at a time.
 If they mention sharp or worsening pain, pain above 6/10, swelling with heat or redness, calf pain, fever, numbness, a pop or the joint giving way, tell them to stop and contact their physiotherapist, surgeon or clinic, or call 911 for chest pain or trouble breathing.
 If the question is unrelated to rehab, gently steer back.`;
 /* Clinic notes: the built-in answers, and the notes fed to Gemma with each question */
+/* Questions about Sam itself or the patient's name: fixed answers on every path, so a model never mixes up who is who */
+const WHO=[[/\b(your name|who are you|what are you|who is sam|who's sam|introduce yourself|are you (a |an )?(real|human|person|people|bot|robot|ai|doctor|physio|physiotherapist|therapist|nurse))\b/i,()=>`I'm Sam, the AI physio guide in the PortaRehab app. I'm an AI running on your device, not a person or a licensed physiotherapist, so check anything worrying with your physio. Ask me about your exercises, the device, soreness or your progress.`],
+ [/\b(my name|who am i)\b/i,()=>`Your name in the app is Chris. I'm Sam, your AI physio guide.`]];
+const whoFor=q=>{const w=WHO.find(x=>x[0].test(q));return w?w[1]():null};
 const FAQ=[
  [/improv|better|progress|on track|doing well|how am i/,d=>{const r=d.rom,p=d.pain;return`Yes. Your ${d.check.toLowerCase()} went from ${r[r.length-3]} to ${r[r.length-1]} degrees in the last 2 weeks, and your average pain fell from ${p[0]} to ${p[p.length-1]} out of 10 since week 1. You're ${d.goal-r[r.length-1]} degrees from this phase's goal of ${d.goal}.`}],
  [/hurt|pain|sore|ache/,(d,e0)=>`Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e0.n.toLowerCase()} hurts, try dropping it from ${e0.load} to ${Math.max(1,e0.load-2)} lb and switching to Isokinetic so the cable can't move too fast. Sharp, pinching or rising pain means stop and check with your physio.`],
@@ -775,11 +779,12 @@ async function gmLoad(model){
  GM.st='load';gmUI();
  try{const{Engine}=await import(GM.lib);
   LS.set('samGemStarting',String(Date.now()));
-  GM.eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:2048}});
+  GM.eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:GM.m===MODELS.g1b?1024:2048}});
   LS.set('samGemStarting',null);LS.set('samGemOK','1');LS.set('samGemCrashed',null);GM.st='ready'}
  catch(e){LS.set('samGemStarting',null);console.error('Gemma',e);GM.st='err';GM.err=`Gemma couldn't start on this device${e&&e.message?' ('+e.message+')':''}. This usually means the device is low on memory.`}
  gmUI()}
-async function gmForget(){const d=await opfs();if(d)for(const n of[GM.file+'.ok',GM.file])try{await d.removeEntry(n)}catch(e){}
+async function gmDropConv(){const c=GM.conv;GM.conv=null;GM.convSys=null;if(c)try{await c.delete()}catch(e){}}
+async function gmForget(){await gmDropConv();const d=await opfs();if(d)for(const n of[GM.file+'.ok',GM.file])try{await d.removeEntry(n)}catch(e){}
  if(GM.eng)try{await GM.eng.delete()}catch(e){}GM.eng=null;LS.set('samGemOK',null);LS.set('samGemCrashed',null);GM.st='check';gmUI();gmInit()}
 const gmSub=()=>GM.st==='ready'?'AI physio guide, on this phone':'AI physio guide, built-in answers';
 function gmCard(){const b=(k,t)=>`<button class="lnk" data-gm="${k}">${t}</button>`;
@@ -816,7 +821,7 @@ const clean=t=>t.replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').rep
 /* Gemma 3 1B (phones) mixes up numbers when it reasons over the summary, so on that model the app answers known
    topics with its own clinic notes, and the model only takes open questions, with short facts, greedy decoding
    and a check that every number it writes is one the app gave it. */
-const SYS_S=`You are Sam, a friendly physiotherapy guide in the PortaRehab app, talking directly to the patient. Always say "you", never a name or "he" or "she". You are not a physiotherapist and never diagnose. Answer in 2 or 3 short sentences of plain text. Use only the facts below, copy numbers exactly, and don't add rules or conditions that aren't written there. Never tell the patient to push through pain. If you're unsure, suggest asking their physio.`;
+const SYS_S=`You are Sam, a friendly AI physiotherapy guide in the PortaRehab app. Your name is Sam. The patient is named Chris. When the patient says "you", they mean you, Sam. Speak to the patient as "you", and never call the patient Sam. You are not a physiotherapist and never diagnose. Answer in 2 or 3 short sentences of plain text. Use only the facts below, copy numbers exactly, and don't add rules or conditions that aren't written there. Never tell the patient to push through pain. If you're unsure, suggest asking their physio.`;
 const factsS=()=>{const d=D(),r=d.rom,p=d.pain,e0=d.ex[0];return`Facts about you (the patient):
 - You are in week ${d.wk} after ${d.progL}, in the ${d.phases[d.phase]} phase. ${d.phases[d.phase+1]} starts around week ${d.weeks[d.phase+1].split('–')[0]}, once your physio or surgeon clears you.
 - Your ${d.check.toLowerCase()} is ${r[r.length-1]} degrees now, up from ${r[r.length-3]} degrees 2 weeks ago. Your phase goal is ${d.goal} degrees.
@@ -831,11 +836,21 @@ async function ask(q){
  const bub=()=>$('thread')&&$('thread').querySelector(`[data-i="${CH.msgs.indexOf(m)}"]`);
  const done=t=>{m.t=t;CH.busy=false;coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)};
  if(m.flag){setTimeout(()=>done(RED_T),500);return}
+ const who=whoFor(q);if(who){setTimeout(()=>done(who),400);return}
  if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),700);return}
  const small=GM.m===MODELS.g1b;
  if(small&&faqFor(q).length){setTimeout(()=>done(offline(q)),500);return}
  const notes=faqFor(q),sys=small?`${SYS_S}\n\n${factsS()}`:`${SYS}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n).join('\n')}`:''}`;
  let conv,out='';
+ if(small){
+  try{
+   const tc=GM.conv&&typeof GM.conv.getTokenCount==='function'?await GM.conv.getTokenCount():0;
+   if(!GM.conv||GM.convSys!==sys||tc>700){await gmDropConv();GM.conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys}]},sessionConfig:{maxOutputTokens:120,samplerParams:{type:3}}});GM.convSys=sys}
+   for await(const ch of GM.conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text)out+=it.text}
+   const ok=clean(out)&&numsOK(out,sys)&&!/your name is sam|you are sam\b|you're sam\b/i.test(out);if(!ok)await gmDropConv();
+   done(ok?clean(out):offline(q))}
+  catch(e){console.error('Gemma',e);await gmDropConv();done(offline(q))}
+  return}
  try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...(small?[]:hist)]},sessionConfig:small?{maxOutputTokens:140,samplerParams:{type:3}}:{maxOutputTokens:300}});
   for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b&&!small)b.textContent=clean(out);$('main').scrollTop=1e6}}
   done(clean(out)&&(!small||numsOK(out,sys))?clean(out):offline(q))}
