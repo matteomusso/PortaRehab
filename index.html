@@ -484,10 +484,11 @@ function progress(){
  <p class="sub" style="padding:0 4px">${S.why?`You're doing this to <b style="color:var(--ink);font-weight:600">${esc(S.why.toLowerCase())}</b>. We'll remind you of it on tough days.`:'Pick what you’re working toward. We’ll remind you of it on tough days.'}</p>
  <div class="chips" id="why" style="padding:0 4px">${d.why.map(w=>`<button aria-pressed="${S.why===w}">${esc(w)}</button>`).join('')}</div>
  <h3 class="sh">History</h3>
- <ul class="list">${S.hist[S.j].map(h=>`<li><div class="t"><b>${h[0]}, ${h[1]}</b><span class="one">${h[4]} · ${h[5]}</span></div><div style="text-align:right;flex:none"><b class="num" style="font-weight:600">${h[2]} lb</b><span class="row" style="gap:5px;font-size:13px;color:var(--ink2);justify-content:flex-end"><i style="width:8px;height:8px;border-radius:50%;background:${painCol(h[3])}"></i><span class="num">Pain ${h[3]}</span></span></div></li>`).join('')}</ul>
- <p class="fn">Eight weeks of sample data. Loads shown for ${d.ex[S.j==='knee'?0:2].n.toLowerCase()}.</p>`;
+ <ul class="list" id="hList">${S.hist[S.j].map((h,i)=>`<li><button class="exrow" data-h="${i}" aria-label="Open the ${esc(h[0])} session"><div class="t" style="flex:1"><b>${h[0]}, ${h[1]}</b><span class="one">${h[4]} · ${h[5]}</span></div><div style="text-align:right;flex:none"><b class="num" style="font-weight:600">${h[2]} lb</b><span class="row" style="gap:5px;font-size:13px;color:var(--ink2);justify-content:flex-end"><i style="width:8px;height:8px;border-radius:50%;background:${painCol(h[3])}"></i><span class="num">Pain ${h[3]}</span></span></div>${ic('chev','','chev')}</button></li>`).join('')}</ul>
+ <p class="fn">Tap a session to see every set, rep check and cue. Eight weeks of sample data. Loads shown for ${d.ex[S.j==='knee'?0:2].n.toLowerCase()}.</p>`;
  $('met').onclick=e=>{const b=e.target.closest('button');if(b){S.metric=b.dataset.k;progress()}};
  $('chart').onclick=e=>{const t=e.target.closest('[data-w]');if(t){S.sel=+t.dataset.w;progress()}};
+ $('hList').onclick=e=>{const b=e.target.closest('[data-h]');if(b)histSheet(+b.dataset.h)};
  $('why').onclick=e=>{const b=e.target.closest('button');if(b){S.why=S.why===b.textContent?null:b.textContent;progress()}};
  if($('logRom'))$('logRom').onclick=romSheet;
  ro.disconnect();ro.observe($('chart'));
@@ -558,7 +559,10 @@ function mailSheet(){
 
 /* ---------- Session ---------- */
 const cur=()=>D().ex[S.e];
-function loadEx(){if(typeof FS!=='undefined'&&FS.run){FS.res[cur().id]=[];FS.run.setEx(cur().id)}const e=cur();S.load=e.load;S.mode=e.mode;S.lim=e.pull[1]+6;S.set=0;S.rep=0;S.ph=0;S.pt=0;S.pos=0;S.rest=0;S.msg=0;syncRun()}
+/* Session recorder: every set, rep check, cue, change and rating, so a past session can be opened in Progress > History */
+const slog=(k,txt,merge)=>{if(!S.lg)return;const L=S.lg.ev,l=L[L.length-1];const ev={t:S.t,k,txt,ex:cur().n};if(merge&&l&&l.k===k&&l.ex===ev.ex&&S.t-l.t<8)L[L.length-1]=ev;else L.push(ev)};
+const sbegin=()=>{if(!S.lg){S.lg={at:new Date(),ev:[],sets:[]};S.st=S.t;S.fr0=0}};
+function loadEx(){if(typeof FS!=='undefined'&&FS.run){FS.res[cur().id]=[];FS.run.setEx(cur().id)}const e=cur();S.load=e.load;S.mode=e.mode;S.lim=e.pull[1]+6;S.set=0;S.rep=0;S.ph=0;S.pt=0;S.pos=0;S.rest=0;S.msg=0;S.fr0=0;S.st=S.t;syncRun()}
 const SCALE=60;
 function arcP(v,r){const ph=(135+v/SCALE*270)*Math.PI/180;return[150+r*Math.cos(ph),150+r*Math.sin(ph)]}
 const f1=n=>n.toFixed(1);
@@ -593,6 +597,7 @@ function syncRun(){
 }
 document.querySelector('.ctl').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;S.msg=0;
  if(b.dataset.m)S.mode=b.dataset.m;else if(b.dataset.s==='load')S.load+= +b.dataset.d;else if(b.dataset.s==='lim')S.lim+= +b.dataset.d;
+ if(b.dataset.m)slog('mode',`Mode changed to ${MODE[S.mode]}`,1);else if(b.dataset.s==='load')slog('load',`Load changed to ${S.load} lb`,1);else if(b.dataset.s==='lim')slog('lim',`Pull limit set to ${S.lim} cm`,1);
  syncRun()});
 let raf=0,last=0;
 const DUR=[2,1,3];
@@ -602,7 +607,10 @@ function step(t){
  if(S.rest>0){S.rest-=dt;if(S.rest<=0){S.rest=0;$('rCue').textContent=`Set ${S.set+1}. Go when you're ready.`}else $('rCue').textContent='Breathe. Shake it out.';}
  else{
   S.pt+=dt;if(S.pt>=DUR[S.ph]){S.pt=0;S.ph=(S.ph+1)%3;if(S.ph===0){S.rep++;
-   if(S.rep>=e.reps){S.rep=0;S.set++;
+   if(S.rep>=e.reps){sbegin();const fr=FS.on&&FS.res[e.id]||[],fs=FS.on?fr.slice(S.fr0||0):null;S.fr0=fr.length;
+    S.lg.sets.push({ex:e.n,id:e.id,set:S.set+1,reps:e.reps,load:S.load,mode:S.mode,lim:S.lim,pull:e.pull.slice(),dur:S.t-S.st,form:fs});S.st=S.t;
+    slog('set',`Set ${S.set+1} of ${e.sets} done: ${e.reps} reps at ${S.load} lb, ${MODE[S.mode]}${fs&&fs.length?`, ${fs.filter(Boolean).length} of ${fs.length} reps good form`:''}`);
+    S.rep=0;S.set++;
     if(S.set>=e.sets){pause();S.msg=1;feelSheet();return}
     S.rest=45;}}}
   const f=S.pt/DUR[S.ph];S.pos=S.ph===0?lo+(hi-lo)*f:S.ph===1?hi:hi-(hi-lo)*f;if(S.rest>0)S.pos=0;
@@ -612,13 +620,44 @@ function step(t){
  $('lF').textContent=Math.round(fo);$('lT').textContent=mmss(S.t);
  syncRun();raf=requestAnimationFrame(step);
 }
-function play(){if(FS.on&&!FS.run)fsStart();S.run=true;S.msg=0;last=performance.now();syncRun();raf=requestAnimationFrame(step)}
+function play(){const fresh=!S.lg;sbegin();if(fresh)slog('start',`Started ${cur().n.toLowerCase()}`);else if(!S.run)slog('play','Resumed');if(FS.on&&!FS.run)fsStart();S.run=true;S.msg=0;last=performance.now();syncRun();raf=requestAnimationFrame(step)}
 function pause(){S.run=false;cancelAnimationFrame(raf);$('lF').textContent='0';syncRun()}
-$('rPlay').onclick=()=>S.run?pause():play();
-$('rSkip').onclick=()=>{S.rest=0;S.msg=1;$('rCue').textContent=`Set ${S.set+1}. Go when you're ready.`;syncRun()};
-$('rStop').onclick=()=>{pause();S.msg=1;$('rCue').textContent='Stopped. The cable is released.';painSheet(false)};
-$('rClose').onclick=()=>{pause();if(S.t>5)painSheet(false);else location.hash='today'};
-$('rHelp').onclick=()=>{const was=S.run;pause();demoSheet(cur(),was?()=>play():null)};
+$('rPlay').onclick=()=>{if(S.run){pause();slog('pause','Paused')}else play()};
+$('rSkip').onclick=()=>{slog('rest',`Skipped the rest with ${Math.ceil(S.rest)} s left`);S.rest=0;S.msg=1;$('rCue').textContent=`Set ${S.set+1}. Go when you're ready.`;syncRun()};
+$('rStop').onclick=()=>{pause();slog('stop','Stop pressed, cable released');S.msg=1;$('rCue').textContent='Stopped. The cable is released.';painSheet(false)};
+$('rClose').onclick=()=>{pause();if(S.t>5)slog('stop','Left the session early');if(S.t>5)painSheet(false);else location.hash='today'};
+$('rHelp').onclick=()=>{const was=S.run;pause();slog('help','Watched the demo');demoSheet(cur(),was?()=>play():null)};
+
+/* ---------- Session detail ---------- */
+/* Sessions saved in the app keep their full record. The sample sessions get a record built from the plan, marked as sample data. */
+function sampleDet(h,i){const d=D(),ex=d.ex,main=ex[S.j==='knee'?0:2],ev=[],sets=[];let t=0,seed=i*7+3;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+ const fc=i%2===0,feel={};
+ ex.forEach((e,k)=>{const ld=e===main?h[2]:Math.max(1,e.load-(i>2?1:0));if(k)t+=60;ev.push({t,k:k?'next':'start',txt:k?`Started ${e.n.toLowerCase()}`:`Started ${e.n.toLowerCase()}`,ex:e.n});
+  for(let s=0;s<e.sets;s++){const dur=e.reps*6+rnd()*8,form=fc?Array.from({length:e.reps},()=>rnd()>.12):null;t+=dur;
+   sets.push({ex:e.n,id:e.id,set:s+1,reps:e.reps,load:ld,mode:e.mode,lim:e.pull[1]+6,pull:e.pull.slice(),dur,form});
+   if(form)form.forEach((ok,r)=>{if(!ok){const lab=(FX[e.id]&&Object.values(FX[e.id].v)[0].rep||[]).map(x=>x[1]);ev.push({t:t-dur+(r+1)*6,k:'form',txt:`Rep ${r+1}, set ${s+1}: ${(lab[Math.floor(rnd()*lab.length)]||'form flagged').toLowerCase()}`,ex:e.n})}});
+   ev.push({t,k:'set',txt:`Set ${s+1} of ${e.sets} done: ${e.reps} reps at ${ld} lb, ${MODE[e.mode]}${form?`, ${form.filter(Boolean).length} of ${form.length} reps good form`:''}`,ex:e.n});
+   if(s<e.sets-1)t+=45}
+  feel[e.id]=e===main?h[4]:'Just right';ev.push({t,k:'feel',txt:`Rated ${e.n.toLowerCase()} ${feel[e.id].toLowerCase()}`,ex:e.n})});
+ ev.push({t,k:'pain',txt:`Pain after the session: ${h[3]} out of 10`,ex:''});
+ return{dur:t,ev,sets,pain:h[3],feel,done:h[4]!=='Stopped early',form:fc,sample:true}}
+function histSheet(i){const d=D(),h=S.hist[S.j][i],det=h[6]||sampleDet(h,i),by={};
+ det.sets.forEach(x=>{(by[x.ex]=by[x.ex]||[]).push(x)});
+ const fa=det.sets.flatMap(x=>x.form||[]),good=fa.filter(Boolean).length,tot=det.sets.reduce((a,x)=>a+x.reps,0);
+ const KI={set:'check',form:'warn',cue:'warn',stop:'warn',pain:'heart',feel:'heart'};
+ sheet(`<h2>${esc(h[0])}, ${esc(h[1])}</h2><p class="sub" style="margin-top:4px">${det.done?'Session completed':'Stopped early'}${det.sample?' · Sample data':''}</p>
+ <div class="card" style="margin-top:12px"><div class="row sp" style="text-align:center">
+  <div><b class="num" style="font-size:20px">${mmss(det.dur)}</b><div class="sub" style="font-size:13px">Time</div></div>
+  <div><b class="num" style="font-size:20px">${det.sets.length}</b><div class="sub" style="font-size:13px">Sets</div></div>
+  <div><b class="num" style="font-size:20px">${tot}</b><div class="sub" style="font-size:13px">Reps</div></div>
+  <div><b class="num" style="font-size:20px;color:${painCol(det.pain)}">${det.pain}/10</b><div class="sub" style="font-size:13px">Pain after</div></div>
+  ${fa.length?`<div><b class="num" style="font-size:20px">${Math.round(good/fa.length*100)}%</b><div class="sub" style="font-size:13px">Good form</div></div>`:''}
+ </div></div>
+ ${Object.entries(by).map(([n,ss])=>{const e=d.ex.find(x=>x.n===n);return`<h3 class="sh">${esc(n)}</h3><div class="card" style="padding:4px 16px"><ul class="list">${ss.map(x=>`<li><span class="t" style="flex:1"><b>Set ${x.set}: ${x.reps} reps at ${x.load} lb</b><span>${MODE[x.mode]} · pull ${x.pull[0]} to ${x.pull[1]} cm, limit ${x.lim} cm · ${mmss(x.dur)}${x.form&&x.form.length?` · ${x.form.filter(Boolean).length} of ${x.form.length} good`:''}</span>${x.form&&x.form.length?`<span class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap" aria-label="Rep by rep form">${x.form.map((ok,r)=>`<i title="Rep ${r+1}: ${ok?'good':'flagged'}" style="width:10px;height:10px;border-radius:50%;background:${ok?'var(--grn)':'var(--amb)'}"></i>`).join('')}</span>`:''}</span></li>`).join('')}</ul>${det.feel&&e&&det.feel[e.id]?`<p class="sub" style="font-size:14px;padding:0 0 12px">You rated it ${esc(det.feel[e.id].toLowerCase())}.</p>`:''}</div>`}).join('')||'<p class="sub" style="margin-top:12px">No sets were finished in this session.</p>'}
+ <h3 class="sh">Everything that happened</h3>
+ <div class="card" style="padding:4px 16px"><ul class="list">${det.ev.map(x=>`<li style="align-items:flex-start"><span class="num sub" style="font-size:14px;min-width:42px">${mmss(x.t)}</span><span class="t" style="flex:1"><b style="font-weight:500;${x.k==='form'||x.k==='cue'||x.k==='stop'?'color:var(--amb)':''}">${esc(x.txt)}</b>${x.ex&&x.k!=='start'&&x.k!=='next'?`<span>${esc(x.ex)}</span>`:''}</span></li>`).join('')}</ul></div>
+ ${det.form&&!det.sample?'<p class="fn">The form check video from this session is in Form > Videos.</p>':''}
+ <button class="btn pri" data-x style="margin-top:16px">Done</button>`)}
 
 /* ---------- Sheets ---------- */
 let onClose=null;
@@ -633,7 +672,7 @@ function feelSheet(){
  <p class="sub" style="font-size:14px;margin-top:10px;min-height:40px">${pick==null?'':pick==='Too easy'?`Next time this goes up to ${Math.min(e.max,S.load+(S.load<15?1:2))} lb.`:pick==='Too hard'?`Next time this drops to ${Math.max(1,S.load-2)} lb.`:'Load stays the same next time.'}</p>
  <button class="btn pri ${pick?'':'off'}" id="fN" ${pick?'':'disabled'}>${S.e<d.ex.length-1?'Next exercise':'Finish session'}</button>`);
   $('feel').onclick=ev=>{const b=ev.target.closest('button');if(b){pick=b.textContent;draw()}};
-  $('fN').onclick=()=>{S.feel[e.id]=pick;$('scrim').hidden=true;if(S.e<d.ex.length-1){S.e++;loadEx();S.msg=1;$('rCue').textContent=`Up next: ${cur().n.toLowerCase()}. Set the anchor ${cur().anchor.toLowerCase()}, then press play.`}else painSheet(true)}};
+  $('fN').onclick=()=>{S.feel[e.id]=pick;slog('feel',`Rated ${e.n.toLowerCase()} ${pick.toLowerCase()}`);$('scrim').hidden=true;if(S.e<d.ex.length-1){S.e++;loadEx();S.msg=1;$('rCue').textContent=`Up next: ${cur().n.toLowerCase()}. Set the anchor ${cur().anchor.toLowerCase()}, then press play.`}else painSheet(true)}};
  draw();
 }
 function advice(p){const d=D();
@@ -654,7 +693,9 @@ function painSheet(done){
   const ac=$('act');if(ac)ac.onclick=()=>{save(ch);location.hash='sharing';setTimeout(mailSheet,50)};
   $('save').onclick=()=>{if(pick!=null){save(ch);location.hash='progress'}}};
  const save=ch=>{if(pick<7)ch.forEach(c=>{if(c[1]!==c[0].load){S.updates[S.j].unshift({t:`${c[0].n} goes from ${c[0].load} to ${c[1]} lb.`,w:'Based on your last session.',k:c[0].id,from:c[0].load,to:c[1]});c[0].load=c[1]}});
-  const f=Object.values(S.feel);S.hist[S.j].unshift(['Today','Just now',D().ex[S.j==='knee'?0:2].load,pick,done?(f.includes('Too hard')?'Too hard':f.includes('Too easy')?'Too easy':'Just right'):'Stopped early',Math.max(1,Math.round(S.t/60))+' min']);
+  const f=Object.values(S.feel);sbegin();slog('pain',`Pain after the session: ${pick} out of 10`);ch.forEach(c=>slog('plan',`Plan change: ${c[0].n} to ${c[1]} lb next time`));
+  const at=S.lg.at,det={at,dur:S.t,ev:S.lg.ev,sets:S.lg.sets,pain:pick,feel:{...S.feel},done,form:FS.on||S.lg.sets.some(x=>x.form)};
+  S.hist[S.j].unshift(['Today',at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),D().ex[S.j==='knee'?0:2].load,pick,done?(f.includes('Too hard')?'Too hard':f.includes('Too easy')?'Too easy':'Just right'):'Stopped early',Math.max(1,Math.round(S.t/60))+' min',det]);S.lg=null;
   S.done[4]=1;S.t=0;S.e=0;S.feel={};loadEx();$('scrim').hidden=true};
  $('scrim').hidden=false;onClose=null;draw();$('sheet').focus({preventScroll:true});
 }
@@ -693,18 +734,55 @@ const CH={msgs:[],busy:false};
    The notes are cautious general guidance, not diagnosis, and always defer to the patient's physio. */
 const RED=/chest pain|can.?t breathe|short(ness)? of breath|calf.*(pain|swell|hot|warm|red)|fever|numb|tingl|pins and needles|\bpop(ped|ping)?\b|gave way|giv(e|es|ing) way|buckl|wound|incision.*(red|ooz|leak|open)|pus\b|sharp|stabbing|shooting|severe|unbearable|getting worse|worse and worse|\b([7-9]|10) ?(\/|out of) ?10|can.?t (walk|move|bear weight|straighten|bend)/i;
 const RED_T='Please stop exercising for today. What you describe can need prompt care, so contact your physiotherapist, surgeon or clinic today and tell them exactly what you felt and when. If you have chest pain or trouble breathing, call 911 now. Don’t restart your program until they’ve checked it.';
+/* Messy typing: lowercase, texting shorthand and slang expanded, stretched letters squeezed, and misspelled key words
+   matched to the nearest known word, so "who r u", "my nee hurtz wen i do ham curls" and "wat mode shud i use" all route right.
+   The rules below test the original text and the cleaned-up text together. */
+const SLANG={u:'you',ya:'you',yu:'you',yoo:'you',ur:'your',yr:'your',youre:"you're",r:'are',y:'why',wat:'what',wut:'what',wht:'what',whta:'what',waht:'what',wats:"what's",whats:"what's",wuts:"what's",hw:'how',hows:"how's",
+ wen:'when',wn:'when',wher:'where',whr:'where',hu:'who',whos:"who's",ru:'are you',evry:'every',evry1:'everyone',everyday:'every day',evrday:'every day',hlp:'help',halp:'help',pls:'please',plz:'please',im:"i'm",ive:"i've",ill:"i'll",cant:"can't",cnt:"can't",dont:"don't",dnt:"don't",doesnt:"doesn't",didnt:"didn't",isnt:"isn't",wont:"won't",
+ havent:"haven't",shouldnt:"shouldn't",idk:"i don't know",rn:'right now',b4:'before',bfr:'before','2day':'today',tdy:'today',tday:'today',tmrw:'tomorrow',tmr:'tomorrow',tmrrw:'tomorrow',tomoro:'tomorrow','2moro':'tomorrow',
+ wk:'week',wks:'weeks',ex:'exercise',exs:'exercises',excercise:'exercise',exersise:'exercise',exersize:'exercise',exercize:'exercise',workout:'exercise',wrkout:'exercise',gona:'going to',gonna:'going to',wanna:'want to',gotta:'have to',
+ shud:'should',shld:'should',cud:'could',cld:'could',wud:'would',wld:'would',abt:'about',bout:'about',bc:'because',cuz:'because',cos:'because',coz:'because',thx:'thanks',ty:'thanks',tnx:'thanks',thanx:'thanks',n:'and',k:'ok',kk:'ok',okk:'ok',
+ ppl:'people',sum:'some',smth:'something',sth:'something',rly:'really',srsly:'seriously',prob:'probably',probs:'probably',def:'definitely',kinda:'kind of',sorta:'sort of',lil:'little',alot:'a lot',
+ nee:'knee',kne:'knee',kee:'knee',knees:'knee',sholder:'shoulder',shoulda:'should have',hurtz:'hurts',hurtin:'hurting',hurtn:'hurting',hrts:'hurts',hrt:'hurt',sor:'sore',soar:'sore',swole:'swollen',swolen:'swollen',
+ physo:'physio',fisio:'physio',pt:'physio',dr:'doctor',doc:'doctor',lbs:'lb',pound:'lb',pounds:'lb',wieght:'weight',wight:'weight',weigt:'weight',heavey:'heavy',hevy:'heavy',reps:'reps',rep:'reps',
+ runnin:'running',jogin:'jogging',walkin:'walking',doin:'doing',goin:'going',feelin:'feeling',gettin:'getting',startin:'starting',improvin:'improving',sq:'squat',squats:'squat',squatting:'squat',ham:'hamstring',hammy:'hamstring',hammies:'hamstring',
+ ext:'extension',exten:'extension',tke:'terminal knee extension',mode:'mode',modes:'mode',iso:'isokinetic',ecc:'eccentric',bro:'',bruh:'',dude:'',lol:'',lmao:'',haha:'',ok:'ok',sam:'sam',ma:'my',mi:'my',mah:'my',da:'the',teh:'the',tha:'the',dis:'this',dat:'that',dem:'them'};
+const VOCAB=('pain hurt hurts hurting sore soreness ache aching swelling swollen inflamed ice heat exercise exercises extension hamstring squat terminal curl rotation scaption row rows strap attach anchor setup cable device motor '+
+ 'running jogging jumping soccer football basketball hockey sport sports gym swimming biking cycling walking stairs brace sling crutches support warm stretch stretching rest recovery recover every daily missed skipped behind '+
+ 'sleep tired fatigue exhausted energy food protein water motivation motivated bored lazy today session tomorrow physio physiotherapist therapist surgeon doctor appointment report share progress improving improve better '+
+ 'bend bending straighten straight stiff stiffness range degrees mobility flexible weight heavy light load easy hard increase decrease mode band isokinetic eccentric steady limit stop emergency release safe safety breathe breathing '+
+ 'medication medicine ibuprofen tylenol advil painkiller painkillers diagnose diagnosis torn tear broken fracture graft tendon ligament numb numbness tingling chest breathe fever calf popped clicking grinding knee shoulder '+
+ 'name who what when where why how should could would technique form mistake wrong properly correct tips sets repetitions long many often week weeks phase plan schedule').split(' ');
+const ed=(a,b,mx)=>{if(Math.abs(a.length-b.length)>mx)return mx+1;let p2=null,p=Array.from({length:b.length+1},(_,j)=>j);
+ for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c.push(v);if(v<lo)lo=v}
+  if(lo>mx)return mx+1;p2=p;p=c}return p[b.length]};
+const fixWord=w=>{if(w.length<5||VOCAB.includes(w)||/\d/.test(w))return w;const mx=w.length<7?1:2;let best=w,bd=mx+1;for(const v of VOCAB){if(v[0]!==w[0]&&w.length<6)continue;const d=ed(w,v,mx);if(d<bd){bd=d;best=v}}return best};
+const NM=new Map();
+const norm=q=>{if(NM.has(q))return NM.get(q);let s=q.toLowerCase().replace(/[’‘`´]/g,"'").replace(/([a-z])\1{2,}/g,'$1$1').replace(/[^a-z0-9' ]+/g,' ');
+ const out=s.split(/\s+/).filter(Boolean).map(w=>{const b=w.replace(/'/g,'');if(SLANG[b]!==undefined)return SLANG[b];if(SLANG[w]!==undefined)return SLANG[w];const f=fixWord(b);return f===b?w:f}).filter(Boolean).join(' ');
+ if(NM.size>200)NM.clear();NM.set(q,out);return out};
+const qx=q=>`${q}\n${norm(q)}`;
+const CAP_T=`Here's what I can help with:
+• Your progress: how today's and recent sessions went from your reps, loads, pain and form check results, and how to get back on track after missed sessions.
+• Your exercises: setup, cues and common mistakes for each exercise in your plan, plus loads, cable modes, breathing and warm-up.
+• Recovery: pain, swelling, ice, sleep and getting back to sport, based on your plan. For warning signs I'll tell you to stop and contact your physio, and I can't advise on medication or diagnose injuries.
+• Shortcuts: tap a button below to start a session, open your plan, watch a demo or send a report to your physio.
+I'm Sam, an AI physio guide, not a real physiotherapist.`;
 const FIXED=[
- ['who',/\b(your name|who are you|what are you|who is sam|who's sam|introduce yourself|are you (a |an )?(real|human|person|people|bot|robot|ai|doctor|physio|physiotherapist|therapist|nurse))\b/i,()=>`I'm Sam, the AI physio guide in the PortaRehab app. I'm an AI running on your device, not a person or a licensed physiotherapist, so check anything worrying with your physio. Ask me about your exercises, the device, soreness or your progress.`],
+ ['cap',/^(help|help me|menu|options|commands|\?+)$|\b(what (can|do|could) (you|sam) (do|help( me)? with|help)|what (do|can) i ask|what (should|can) i ask you|how (can|do|could) you help|what are you (for|good for|able to do)|what is your (job|purpose|role)|what's your (job|purpose|role)|what do you know|what are your (features|abilities|skills)|what can you help)\b/i,()=>CAP_T,[['go','Start session','session'],['go','Open Plan','plan'],['demo','Watch a demo',''],['go','Send report to physio','sharing']]],
+ ['who',/\b(your name|who are you|who're you|what are you|who is this|who's this|who am i (talking|speaking|chatting|texting) (to|with)|what do (they|people|i) call you|what should i call you|whats? your name|what's your name|who is sam|who's sam|introduce yourself|are you (a |an )?(real|human|person|people|bot|robot|ai|doctor|physio|physiotherapist|therapist|nurse))\b/i,()=>`I'm Sam, the AI physio guide in the PortaRehab app. I'm an AI running on your device, not a person or a licensed physiotherapist, so check anything worrying with your physio. Ask me about your exercises, the device, soreness or your progress.`],
  ['who',/\b(my name|who am i)\b/i,()=>`Your name in the app is Chris. I'm Sam, your AI physio guide.`],
  ['med',/\b(ibuprofen|advil|motrin|tylenol|acetaminophen|paracetamol|naproxen|aleve|aspirin|painkillers?|pain killers?|pain meds?|medications?|medicines?|pills?|tablets?|doses?|dosage|opioids?|oxycodone|codeine|tramadol|antibiotics?|blood thinners?|supplements?|creatine|cbd)\b/i,()=>`I can't give advice on medication, supplements or doses. Please ask your pharmacist, doctor or surgeon, and follow the plan they gave you. I can help with your exercises, the device and how your sessions are going.`],
  ['dx',/\b(do i have|have i got|is it (torn|broken|fractured|infected|arthritis)|is my (graft|tendon|ligament|cuff|repair) (ok|okay|torn|damaged|failing)|did i (tear|break|damage|re-?tear|re-?injure|rupture)|tear(ed)? (it|my) again|torn again|re-?injur|diagnos|what('s| is) wrong with)\b/i,()=>`I can't diagnose injuries, so I can't tell you what's going on inside the joint. Write down what you felt, when it started and what makes it better or worse, and contact your physiotherapist or surgeon. If you felt a pop, the joint gave way, or there's sharp pain or new swelling, stop exercising for today.`],
  ['oos',/\b(weather|forecast|stocks?|crypto|bitcoin|recipes?|homework|math|essay|politics?|election|movies?|songs?|lyrics|football scores?|sports scores?|news|joke|write (me )?(a|an) (poem|story|email))\b/i,()=>`I'm only set up to help with your rehab: your exercises, the device, soreness and swelling, loads and modes, and how your recovery is going. What would you like to know about your program?`]];
-const fixedFor=q=>{for(const f of FIXED)if(f[1].test(q))return{route:f[0],t:f[2]()};return null};
+const SMALLTALK=[['hi',/^(hi+|hey+|hello+|yo+|sup|wassup|whats up|what's up|hiya|howdy|good (morning|afternoon|evening)|hey there|hi there)( sam)?$/,()=>`Hi! I'm Sam, your AI physio guide. Ask me about your exercises, soreness, loads, the device, or how your recovery is going.`],
+ ['thanks',/^(thanks|thank you|thanks a lot|thank you so much|ok thanks|cool thanks|great thanks|appreciate it|cheers)( sam)?$/,()=>`You're welcome. I'm here whenever you have another question about your rehab.`]];
+const fixedFor=q=>{const n=norm(q).trim(),x=qx(q);for(const f of SMALLTALK)if(f[1].test(n))return{route:f[0],t:f[2](),acts:[]};for(const f of FIXED)if((f[0]==='cap'?f[1].test(norm(q).trim()):0)||f[1].test(x))return{route:f[0],t:f[2](),acts:f[3]||[]};return null};
 
 /* Which exercise a question is about */
 const EXALIAS={kx:/seated (knee )?extension|knee extension|leg extension|\bkx\b/i,hc:/hamstring|curl/i,tk:/terminal|\btke\b|knee straighten/i,sq:/squat|box/i,
  er:/external rotation|rotate out|outward/i,ir:/internal rotation|rotate in|across (my|your) (stomach|belly)/i,rw:/\brows?\b|rowing|pull back/i,sc:/scaption|arm raise|raise (my|the) arm|lateral raise/i};
-const exIn=q=>{const d=D(),o=['tk','er','ir','sc','hc','sq','rw','kx'];return d.ex.slice().sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id)).find(e=>EXALIAS[e.id]&&EXALIAS[e.id].test(q))||null};
+const exIn=q=>{q=qx(q);const d=D(),o=['tk','er','ir','sc','hc','sq','rw','kx'];return d.ex.slice().sort((a,b)=>o.indexOf(a.id)-o.indexOf(b.id)).find(e=>EXALIAS[e.id]&&EXALIAS[e.id].test(q))||null};
 const cues=e=>{const c=FX[e.id];if(!c)return[];return Object.values(c.v).flatMap(v=>[...v.live,...v.rep].map(x=>x[1]))};
 
 /* Knowledge base: [id, keywords, note(d,e,q), actions]. e is the exercise named in the question, or the first one in the plan. */
@@ -729,11 +807,11 @@ const KB=[
  ['rest',/every day|rest day|daily|twice a day|how often|recover|recovery|overtrain|break/i,d=>`Your plan aims for ${S.target} sessions a week, with rest days in between so the tissue can adapt. Gentle range-of-motion work can be done daily. If you're sore the next day, make it a rest day.`,['session']],
  ['missed',/missed|skipped|behind|catch up|didn.?t (do|train)|haven.?t (done|trained)/i,()=>`No problem, just pick up where you left off. Don't double up to catch up. Do your next session as normal, and if it's been more than a week, rate the first set honestly so the plan can lower the load if needed. You've done ${sessWeek()} of ${S.target} sessions this week.`,['session']],
  ['sleep',/sleep|tired|fatigue|exhausted|energy/i,()=>`It's fine to train when you're a little tired, but go lighter: do the first exercise and see how it feels. If you're very fatigued or unwell, a rest day is the better choice. Good sleep helps recovery, so treat it as part of the plan.`,['session']],
- ['food',/eat|food|diet|protein|nutrition|drink|water|hydrat/i,()=>`Regular meals with some protein, plenty of water and enough sleep all support healing. For specific diet or supplement advice, ask your doctor or a dietitian.`,[]],
+ ['food',/\beat(ing)?\b|food|diet|protein|nutrition|drink|water|hydrat/i,()=>`Regular meals with some protein, plenty of water and enough sleep all support healing. For specific diet or supplement advice, ask your doctor or a dietitian.`,[]],
  ['motivation',/motivat|bored|skip|lazy|give up|can.?t be bothered|don.?t feel like/i,d=>`That's normal around week ${d.wk}. You've hit your weekly target 6 weeks in a row, and your load has tripled since you started. Try just the first exercise today; once you're clipped in, the rest usually follows.`,['session']],
  ['today',/today|session|what('s| is) (on|next)|plan for/i,d=>`${S.done[4]?'You\'ve already done today\'s session. Nice work.':`Today's ${d.name} strength session takes about ${d.len} minutes:`} ${d.ex.map(e=>`${e.n.toLowerCase()} ${e.sets} x ${e.reps} at ${e.load} lb`).join(', ')}.`,['session']],
  ['physio',/physio|therapist|surgeon|doctor|appointment|report|share/i,()=>`You can send your progress report to your physio from Sharing. It includes your session log, loads, range-of-motion check-ins and pain ratings, so they can suggest changes.`,['report']]];
-const kbFor=q=>{const d=D(),e=exIn(q)||d.ex[0];return KB.filter(k=>k[1].test(q)).map(k=>({id:k[0],t:k[2](d,e,q),acts:k[3]}))};
+const kbFor=q=>{const d=D(),e=exIn(q)||d.ex[0],x=qx(q);return KB.filter(k=>k[1].test(x)).map(k=>({id:k[0],t:k[2](d,e,q),acts:k[3]}))};
 const actsFor=(q,ids)=>{const d=D(),e=exIn(q),a=new Set(ids);if(e)a.add('demo');const out=[];
  const L={demo:e?['demo',`Watch ${e.n.toLowerCase()}`,e.id]:['demo',`Watch ${d.ex[0].n.toLowerCase()}`,d.ex[0].id],plan:['go','Open Plan','plan'],session:['go',S.done[4]?'Do another session':'Start session','session'],progress:['go','See progress','progress'],report:['go','Send report to physio','sharing']};
  for(const k of['demo','session','plan','progress','report'])if(a.has(k))out.push(L[k]);return out.slice(0,2)};
@@ -872,10 +950,10 @@ const numsOK=(out,src)=>(out.match(/\d+(\.\d+)?/g)||[]).every(n=>src.includes(n)
 async function ask(q){
  /* Only the last 4 messages, each cut to 300 characters, go back to the model: enough for follow-ups, light on memory */
  const hist=CH.msgs.filter(x=>x.t&&!x.flag).slice(-4).map(x=>({role:x.me?'user':'assistant',content:x.t.length>300?x.t.slice(0,300)+'…':x.t}));
- const fl=RED.test(q);CH.msgs.push({me:1,t:q,flag:fl});const m={t:'',flag:fl};CH.msgs.push(m);CH.busy=true;coach();
+ const fl=RED.test(qx(q));CH.msgs.push({me:1,t:q,flag:fl});const m={t:'',flag:fl};CH.msgs.push(m);CH.busy=true;coach();
  const bub=()=>$('thread')&&$('thread').querySelector(`[data-i="${CH.msgs.indexOf(m)}"]`);
  const notes=fl?[]:kbFor(q),fx=fl?null:fixedFor(q);
- m.acts=fl?[['go','Send report to physio','sharing']]:fx?[]:actsFor(q,notes.flatMap(n=>n.acts||[]));
+ m.acts=fl?[['go','Send report to physio','sharing']]:fx?fx.acts.map(a=>a[0]==='demo'&&!a[2]?['demo',a[1],D().ex[0].id]:a):actsFor(q,notes.flatMap(n=>n.acts||[]));
  const done=t=>{m.t=t;CH.busy=false;coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)};
  if(m.flag){setTimeout(()=>done(RED_T),500);return}
  /* Identity, medication, diagnosis and off-topic questions always get the app's fixed answers */
@@ -1393,7 +1471,7 @@ function fsSimE(){const e=S.rest>0?0:S.ph===0?ease(S.pt/DUR[0]):S.ph===1?1:1-eas
  return{e,f:FS.rf,t:S.t}}
 function fsStart(){if(FS.run)return;unlockVoice();FS.res[cur().id]=[];
  FS.run=FormRun({cv:$('rCv'),id:cur().id,src:FS.src,voice:FS.voice,rec:FS.rec,dev:true,simE:FS.src==='demo'?fsSimE:null,paused:()=>FS.src==='demo'&&!S.run,
-  onRep:r=>{(FS.res[cur().id]=FS.res[cur().id]||[]).push(r.ok);syncRun()},onCue:(t,ok)=>{FS.cueT=performance.now()+1800;$('rCue').textContent=t;$('rCue').className='cue '+(ok?'ok':'bad')},
+  onRep:r=>{(FS.res[cur().id]=FS.res[cur().id]||[]).push(r.ok);if(!r.ok)slog('form',`Rep ${S.rep+1}, set ${S.set+1}: ${(r.f||[]).join(', ')||'form flagged'}`);syncRun()},onCue:(t,ok)=>{if(!ok)slog('cue',`Cue: ${t}`,0);FS.cueT=performance.now()+1800;$('rCue').textContent=t;$('rCue').className='cue '+(ok?'ok':'bad')},
   onStat:()=>{const r=FS.run;$('rCamSt').textContent=r&&r.note?r.note:r&&r.src==='demo'?'Demo camera, synced to the unit. Turn on the camera from a phone browser.':MP.st==='ready'?'Camera on. Video stays on this phone.':'Starting camera…';if(r&&r.src==='demo'&&FS.src!=='demo'){FS.src='demo';r.simE=fsSimE}}});
  FS.run.start()}
 async function fsEnd(){const r=FS.run;if(!r)return null;FS.run=null;const out=await r.end();
