@@ -64,7 +64,7 @@ final class SamBridge: NSObject, WKScriptMessageHandlerWithReply {
       for backend in [Backend.gpu, Backend.cpu()] {
         do {
           let config = try EngineConfig(
-            modelPath: model, backend: backend, maxNumTokens: 2048, cacheDir: cache.path)
+            modelPath: model, backend: backend, maxNumTokens: 1024, cacheDir: cache.path)
           let e = Engine(engineConfig: config)
           try await e.initialize()
           self.engine = e

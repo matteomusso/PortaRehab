@@ -735,8 +735,8 @@ const lowMem=()=>isIOS||GM.m===MODELS.e2b?isPhone||(navigator.deviceMemory&&navi
    NATIVE is null and nothing below changes. */
 const NATIVE=(()=>{const h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.samNative;if(!h)return null;
  const subs={};let n=0;window.__samEvt=(id,t,done,err)=>{const s=subs[id];if(s)s(t,done,err)};
- const conv=(preface,sc)=>{const ms=(preface&&preface.messages)||[],sys=(ms.find(m=>m.role==='system')||{}).content||'',id=++n;let live=false;
-  return{async*sendMessageStreaming(q){const qu=[];let wake=null,fin=false,er=null;
+ const conv=(preface,sc)=>{const ms=(preface&&preface.messages)||[],sys=(ms.find(m=>m.role==='system')||{}).content||'';let id=0,live=false;
+  return{async*sendMessageStreaming(q){id=++n;const qu=[];let wake=null,fin=false,er=null;
     subs[id]=(t,d,e)=>{if(t)qu.push(t);if(d){fin=true;er=e||null}if(wake){const w=wake;wake=null;w()}};live=true;
     await h.postMessage({op:'ask',id,sys,hist:ms.filter(m=>m.role!=='system'),q,max:(sc&&sc.maxOutputTokens)||300,greedy:!!(sc&&sc.samplerParams&&sc.samplerParams.type===3)});
     try{for(;;){while(qu.length)yield{content:[{type:'text',text:qu.shift()}]};if(fin){if(er)throw new Error(er);return}await new Promise(r=>{wake=r})}}
