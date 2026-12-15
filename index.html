@@ -223,12 +223,13 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.6l1.6-2.2h6.6L16.9 7h2.6A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.6"/></symbol>
  <symbol id="i-stopsq" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+ <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
 </svg>
 <div class="stage">
  <aside class="about">
   <h2>PortaRehab</h2>
   <p>The patient app for PortaRehab, our portable, motor-driven cable rehab unit for knee and shoulder recovery.</p>
-  <p>You start on a recommended plan inspired by published physiotherapy guidelines. Change anything in Plan, and the app adapts loads from how each session felt. Turn on Form check during a session and the phone camera grades each rep, speaks short cues and records the session to rewatch. The Form tab lets you practise any exercise without the unit. Ask Sam, the AI physio guide, anything about your rehab. Progress reports can be emailed to your physiotherapist from Sharing.</p>
+  <p>You start on a recommended plan inspired by published physiotherapy guidelines. Change anything in Plan, and the app adapts loads from how each session felt. Turn on Form check during a session and the phone camera grades each rep, speaks short cues and records the session to rewatch. The Form tab lets you practise any exercise without the unit. Ask Sam, the AI physio guide, anything about your rehab. Progress reports can be emailed to your physiotherapist from Settings.</p>
   <p style="font-size:13px">Concept app. All people and data are samples.</p>
  </aside>
  <div class="phone">
@@ -239,15 +240,15 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
    <section id="form" hidden></section>
    <section id="progress" hidden></section>
    <section id="coach" hidden style="padding-bottom:0"></section>
-   <section id="sharing" hidden></section>
+   <section id="settings" hidden></section>
   </main>
   <nav class="tabs" id="tabs" aria-label="Main">
-   <a href="#today"><svg class="i"><use href="#i-home"/></svg>Today</a>
-   <a href="#plan"><svg class="i"><use href="#i-plan"/></svg>Plan</a>
-   <a href="#form"><svg class="i"><use href="#i-cam"/></svg>Form</a>
-   <a href="#progress"><svg class="i"><use href="#i-chart"/></svg>Progress</a>
-   <a href="#coach"><svg class="i"><use href="#i-chat"/></svg>Ask Sam</a>
-   <a href="#sharing"><svg class="i"><use href="#i-share"/></svg>Sharing</a>
+   <a href="#today"><svg class="i"><use href="#i-home"/></svg><span>Today</span></a>
+   <a href="#plan"><svg class="i"><use href="#i-plan"/></svg><span>Plan</span></a>
+   <a href="#form"><svg class="i"><use href="#i-cam"/></svg><span>Form</span></a>
+   <a href="#progress"><svg class="i"><use href="#i-chart"/></svg><span>Progress</span></a>
+   <a href="#coach"><svg class="i"><use href="#i-chat"/></svg><span>Ask Sam</span></a>
+   <a href="#settings"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></a>
   </nav>
   <div class="run" id="run" hidden role="dialog" aria-label="Guided session">
    <div class="rtop"><button class="ib" id="rClose" aria-label="End session"><svg class="i"><use href="#i-x"/></svg></button><div><b id="rTitle"></b><span id="rSub"></span></div><button class="ib" id="rHelp" aria-label="Watch exercise demo"><svg class="i" style="fill:currentColor;stroke:none;width:18px;height:18px"><use href="#i-play"/></svg></button></div>
@@ -256,7 +257,7 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
     <div class="cam" id="rCamBox" hidden><canvas id="rCv" width="480" height="640" role="img" aria-label="Camera view with pose tracking"></canvas><p id="rCamSt" aria-live="polite"></p></div>
     <div class="dial"><svg id="dial" viewBox="0 0 300 300" role="img" aria-label="Cable pull length with your target zone"></svg><div class="dc"><div class="ang num" id="rBig"></div><div class="rl num" id="rRep"></div><button class="skip" id="rSkip" hidden>Skip rest</button></div></div>
     <p class="cue" id="rCue" aria-live="polite"></p>
-    <div class="live num"><div><b id="lF">0</b><span>Cable force lb</span></div><div><b id="lP">0</b><span>Pull cm</span></div><div><b id="lT">0:00</b><span>Time</span></div></div>
+    <div class="live num"><div><b id="lF">0</b><span id="lFL">Cable force lb</span></div><div><b id="lP">0</b><span id="lPL">Pull cm</span></div><div><b id="lT">0:00</b><span>Time</span></div></div>
     <div class="ctl">
      <label class="sw fcs"><span class="t"><b style="font-weight:500">Form check</b><span>Camera grades each rep and speaks cues</span></span><input type="checkbox" id="fcT"></label>
      <div class="seg" id="rMode" role="group" aria-label="Resistance mode"><button data-m="steady">Steady</button><button data-m="band">Band</button><button data-m="iso">Isokinetic</button><button data-m="ecc">Eccentric</button></div>
@@ -293,6 +294,7 @@ section{padding:6px 16px 28px}section[hidden]{display:none}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const ic=(n,st='',cl='')=>`<svg class="i ${cl}" style="${st}"><use href="#i-${n}"/></svg>`;
 const MODE={steady:'Steady',band:'Band',iso:'Isokinetic',ecc:'Eccentric'};
 const MODETX={steady:'Same load through the whole pull, like a weight stack.',band:'Load builds as you pull further, like an elastic band.',iso:'The cable never goes faster than a safe speed, however hard you pull.',ecc:'Heavier on the way back, for controlled lowering.'};
@@ -319,15 +321,52 @@ const P={
   why:['Lift my kids','Swim again','Reach the top shelf','Sleep on that side'],
   cue:['Pull smoothly.','Hold for a moment.','Return slowly, 3 seconds.']}
 };
-const S={j:'knee',why:null,metric:'load',sel:7,done:[1,0,1,1,0,0,0],target:5,adapt:true,remind:true,remindAt:'6:00 PM',
- share:{to:'physio@example.com',name:'Your physiotherapist',auto:true,inc:{log:true,load:true,rom:true,pain:true,notes:false},sent:[['Nov 23','Weekly report'],['Nov 16','Weekly report'],['Nov 9','Weekly report']]},
+const DEF_SET=()=>({profile:{name:'Chris',clinic:'Windsor Rehab Clinic'},account:{email:'chris@example.com',signedIn:true},notif:{streak:true,report:true},remind:true,remindAt:'6:00 PM',prefs:{w:'lb',l:'cm',lang:'en',theme:'system'},share:{to:'physio@example.com',name:'Your physiotherapist',auto:true,inc:{log:true,load:true,rom:true,pain:true,notes:false}}});
+const S={...DEF_SET(),j:'knee',why:null,metric:'load',sel:7,done:[1,0,1,1,0,0,0],target:5,adapt:true,
  updates:{knee:[{t:'Seated knee extension goes from 10 to 12 lb.',w:'Your last 3 sessions felt easy, with pain at 2 or lower.',k:'kx',from:10,to:12}],sh:[{t:'Low row goes from 10 to 12 lb.',w:'Your last 3 sessions felt easy, with pain at 2 or lower.',k:'rw',from:10,to:12}]},
  hist:{knee:[['Thursday','6:40 PM',12,2,'Just right','21 min'],['Wednesday','7:20 PM',11,3,'Too easy','19 min'],['Monday','8:55 AM',10,2,'Too easy','20 min'],['Saturday','10:05 AM',10,2,'Too easy','22 min'],['Friday','6:15 PM',10,4,'Just right','18 min']],
   sh:[['Thursday','7:00 PM',12,2,'Just right','16 min'],['Wednesday','9:15 AM',11,3,'Too easy','15 min'],['Monday','6:10 PM',10,3,'Too easy','17 min'],['Saturday','8:45 AM',10,2,'Too easy','15 min'],['Friday','5:30 PM',10,3,'Just right','16 min']]},
  run:false,e:0,set:0,rep:0,ph:0,pt:0,pos:0,rest:0,t:0,load:12,lim:40,mode:'iso',feel:{}};
+S.share.sent=[['Nov 23','Weekly report'],['Nov 16','Weekly report'],['Nov 9','Weekly report']];
 const D=()=>P[S.j];
 const painCol=p=>p<=3?'var(--grn)':p<=6?'var(--amb)':'var(--red)';
 const sessWeek=()=>S.done.reduce((a,b)=>a+b,0);
+const wVal=v=>S.prefs.w==='kg'?Math.round(v*0.4536*2)/2:v;
+const wU=()=>S.prefs.w;
+const fmtW=v=>`${wVal(v)} ${wU()}`;
+const lVal=v=>S.prefs.l==='in'?Math.round(v/2.54):Math.round(v);
+const lU=()=>S.prefs.l;
+const fmtL=v=>`${lVal(v)} ${lU()}`;
+const initials=n=>(String(n||'').trim().split(/\s+/).map(x=>x[0]).join('').slice(0,2)||'C').toUpperCase();
+const LANGS={en:'English',fr:'Français',es:'Español'};
+const UI_TX={
+ en:{tabs:['Today','Plan','Form','Progress','Ask Sam','Settings'],settings:'Settings',accountSec:'Account',profile:'Profile',account:'Account',notif:'Notifications',prefsSec:'Preferences',units:'Units',lang:'Language',theme:'Theme',themes:['System','Light','Dark'],sharingSec:'Sharing'},
+ fr:{tabs:['Aujourd’hui','Plan','Forme','Progrès','Sam','Réglages'],settings:'Réglages',accountSec:'Compte',profile:'Profil',account:'Compte',notif:'Notifications',prefsSec:'Préférences',units:'Unités',lang:'Langue',theme:'Thème',themes:['Système','Clair','Sombre'],sharingSec:'Partage'},
+ es:{tabs:['Hoy','Plan','Forma','Progreso','Sam','Ajustes'],settings:'Ajustes',accountSec:'Cuenta',profile:'Perfil',account:'Cuenta',notif:'Notificaciones',prefsSec:'Preferencias',units:'Unidades',lang:'Idioma',theme:'Tema',themes:['Sistema','Claro','Oscuro'],sharingSec:'Compartir'}
+};
+const tx=k=>(UI_TX[S.prefs.lang]||UI_TX.en)[k];
+function applyPrefs(){
+ const r=document.documentElement;
+ if(S.prefs.theme==='light'||S.prefs.theme==='dark')r.dataset.theme=S.prefs.theme;else delete r.dataset.theme;
+ r.lang=S.prefs.lang;
+ const tl=tx('tabs');[...$('tabs').children].forEach((a,i)=>{const sp=a.querySelector('span');if(sp&&tl[i])sp.textContent=tl[i]});
+}
+function savePrefs(){
+ LS.set('prSettings',JSON.stringify({profile:S.profile,account:S.account,notif:S.notif,remind:S.remind,remindAt:S.remindAt,prefs:S.prefs,share:{to:S.share.to,name:S.share.name,auto:S.share.auto,inc:S.share.inc}}));
+}
+function loadPrefs(){
+ try{const d=JSON.parse(LS.get('prSettings')||'null');if(!d)return;
+  if(d.profile&&typeof d.profile.name==='string')S.profile.name=d.profile.name.trim()||'Chris';
+  if(d.profile&&typeof d.profile.clinic==='string')S.profile.clinic=d.profile.clinic.trim();
+  if(d.account&&typeof d.account.email==='string')S.account.email=d.account.email.trim()||'chris@example.com';
+  if(d.account&&typeof d.account.signedIn==='boolean')S.account.signedIn=d.account.signedIn;
+  if(d.notif){if(typeof d.notif.streak==='boolean')S.notif.streak=d.notif.streak;if(typeof d.notif.report==='boolean')S.notif.report=d.notif.report}
+  if(typeof d.remind==='boolean')S.remind=d.remind;
+  if(typeof d.remindAt==='string'&&d.remindAt)S.remindAt=d.remindAt;
+  if(d.prefs){if(d.prefs.w==='lb'||d.prefs.w==='kg')S.prefs.w=d.prefs.w;if(d.prefs.l==='cm'||d.prefs.l==='in')S.prefs.l=d.prefs.l;if(LANGS[d.prefs.lang])S.prefs.lang=d.prefs.lang;if(['system','light','dark'].includes(d.prefs.theme))S.prefs.theme=d.prefs.theme}
+  if(d.share){if(typeof d.share.to==='string')S.share.to=d.share.to;if(typeof d.share.name==='string')S.share.name=d.share.name;if(typeof d.share.auto==='boolean')S.share.auto=d.share.auto;if(d.share.inc)Object.keys(S.share.inc).forEach(k=>{if(typeof d.share.inc[k]==='boolean')S.share.inc[k]=d.share.inc[k]})}
+ }catch(e){}
+}
 /* ---------- Exercise demos: looping animated figures ---------- */
 const R2=Math.PI/180,pol=(p,l,a)=>[p[0]+l*Math.cos(a*R2),p[1]+l*Math.sin(a*R2)],lp=(a,b,f)=>a+(b-a)*f,lp2=(a,b,f)=>[lp(a[0],b[0],f),lp(a[1],b[1],f)];
 function ik(h,a,l,side){const dx=a[0]-h[0],dy=a[1]-h[1],d=Math.hypot(dx,dy),m=[(h[0]+a[0])/2,(h[1]+a[1])/2];if(d>=2*l)return m;const o=Math.sqrt(l*l-d*d/4);return[m[0]-side*dy/d*o,m[1]+side*dx/d*o]}
@@ -379,14 +418,14 @@ function vtick(now){
   const b=v.querySelector('.vpp');b.innerHTML=ic(s.play?'pause':'play');b.setAttribute('aria-label',s.play?'Pause demo':'Play demo')}
  vraf=requestAnimationFrame(vtick)}
 function demoSheet(e,cb){sheet(`${player(e)}<h2 style="margin-top:14px">${esc(e.n)}</h2><p class="sub" style="font-size:14px;margin-top:4px">Anchor: ${e.anchor}. Attachment: ${e.att}.</p><ol class="steps">${e.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol><p class="sub" style="font-size:14px;margin-top:6px">Tip: ${esc(e.tip)}</p><button class="btn pri" data-x style="margin-top:16px">${cb?'Resume':'Got it'}</button>`,cb)}
-const exLine=e=>`<span>${e.sets} × ${e.reps}</span> · <span>${e.load} lb</span> · <span>${MODE[e.mode]}</span>`;
+const exLine=e=>`<span>${e.sets} × ${e.reps}</span> · <span>${fmtW(e.load)}</span> · <span>${MODE[e.mode]}</span>`;
 
 /* ---------- Today ---------- */
 function today(){
  const d=D(),days=['M','T','W','T','F','S','S'],n=[23,24,25,26,27,28,29],u=S.updates[S.j][0];
- const k=d.load,r=d.rom;
+ const k=d.load,r=d.rom,exU=u&&d.ex.find(x=>x.id===u.k),ut=u?(exU&&u.from!=null?`${exU.n} goes from ${wVal(u.from)} to ${fmtW(u.to)}.`:u.t):'';
  $('today').innerHTML=`
- <header class="lt"><h1>Today</h1><span class="av" style="width:36px;height:36px;font-size:14px" role="img" aria-label="Chris">C</span></header>
+ <header class="lt"><h1>Today</h1><a class="av" href="#settings" style="width:36px;height:36px;font-size:14px" aria-label="Settings for ${esc(S.profile.name)}">${esc(initials(S.profile.name))}</a></header>
  <button class="hd" id="devBtn">${ic('bolt')}<span>Rehab unit connected, 82%</span>${ic('chev','','chev')}</button>
  <div class="strip" aria-label="Sessions this week">${days.map((x,i)=>`<div class="${i===4?'now':''}">${x}<b class="num">${n[i]}</b><span class="dots">${i<=4?`<i class="${S.done[i]?'':'o'}"></i>`:''}</span></div>`).join('')}</div>
  <div class="panel">
@@ -394,9 +433,9 @@ function today(){
   <ul class="ex" id="tEx">${d.ex.map((e,i)=>`<li><button class="exrow" data-e="${i}" aria-label="Watch demo: ${esc(e.n)}"><span class="thumb pb">${glyph(e,40)}</span><div style="flex:1"><b>${e.n}</b><div class="dt num">${exLine(e)}</div></div></button></li>`).join('')}</ul>
   <a class="btn" href="#session">${ic('play','fill:currentColor;stroke:none;width:18px;height:18px')}${S.done[4]?'Do it again':'Start session'}</a>
  </div>
- ${u&&S.adapt?`<div class="note">${ic('spark')}<div><p><b>Plan update.</b> ${esc(u.t)} ${esc(u.w)}</p><div class="acts"><button id="uKeep">Keep</button><button id="uUndo">Undo</button></div></div></div>`:''}
+ ${u&&S.adapt?`<div class="note">${ic('spark')}<div><p><b>Plan update.</b> ${esc(ut)} ${esc(u.w)}</p><div class="acts"><button id="uKeep">Keep</button><button id="uUndo">Undo</button></div></div></div>`:''}
  <h3 class="sh">Highlights</h3>
- <a class="hl" href="#progress"><p><b style="color:var(--pri)">Strength</b>Your ${d.ex[S.j==='knee'?0:2].n.toLowerCase()} load is up from ${k.find(v=>v)} to ${k[7]} lb since week ${k.findIndex(v=>v)+1}.</p><div class="mini" style="width:72px">${k.map(v=>`<i style="height:${Math.max(2,v/(Math.max(...k)||1)*34)}px;opacity:${v===k[7]?1:.45}"></i>`).join('')}</div></a>
+ <a class="hl" href="#progress"><p><b style="color:var(--pri)">Strength</b>Your ${d.ex[S.j==='knee'?0:2].n.toLowerCase()} load is up from ${wVal(k.find(v=>v))} to ${fmtW(k[7])} since week ${k.findIndex(v=>v)+1}.</p><div class="mini" style="width:72px">${k.map(v=>`<i style="height:${Math.max(2,v/(Math.max(...k)||1)*34)}px;opacity:${v===k[7]?1:.45}"></i>`).join('')}</div></a>
  <a class="hl" href="#progress"><p><b style="color:var(--org)">Consistency</b>${sessWeek()} of ${S.target} sessions this week. You've hit your weekly target 6 weeks in a row.</p><div class="mini" style="width:72px">${S.done.map(v=>`<i style="height:${v?34:4}px;background:${v?'var(--org)':'var(--fill)'}"></i>`).join('')}</div></a>
  <a class="hl" href="#progress"><p><b style="color:var(--gold)">${d.check}</b>Last check-in: ${r[7]}°. That's ${d.goal-r[7]}° from this phase's goal of ${d.goal}°.</p>${ic('chev','','chev')}</a>
  ${S.remind?`<p class="fn row" style="gap:8px">${ic('bell','width:16px;height:16px')}Reminder set for ${S.remindAt} on training days</p>`:''}
@@ -429,13 +468,13 @@ function plan(){
  $('plan').querySelectorAll('.exc').forEach(b=>b.onclick=()=>exSheet(+b.dataset.e));
  $('addEx').onclick=()=>sheet(`<h2>Exercise library</h2><p class="sub" style="margin-top:4px">Cable exercises that suit ${d.phases[d.phase].toLowerCase()}.</p><ul class="list" style="margin-top:10px">${(S.j==='knee'?['Step-up with cable assist','Lateral band walk','Calf raise','Hip abduction']:['Face pull','Wall slide with cable','Serratus punch','Prone Y raise']).map(x=>`<li><span class="t"><b>${x}</b><span>Added to your plan in the full app</span></span>${ic('plus','color:var(--pri)')}</li>`).join('')}</ul><button class="btn pri" data-x style="margin-top:12px">Done</button>`);
  $('tDn').onclick=()=>{S.target--;plan()};$('tUp').onclick=()=>{S.target++;plan()};
- $('rem').onchange=e=>{S.remind=e.target.checked;plan()};$('ada').onchange=e=>{S.adapt=e.target.checked};
+ $('rem').onchange=e=>{S.remind=e.target.checked;savePrefs();plan();today();settings()};$('ada').onchange=e=>{S.adapt=e.target.checked};
  $('reset').onclick=()=>{d.ex.forEach(e=>Object.assign(e,{sets:e.rec.sets,reps:e.rec.reps,load:e.rec.load,mode:e.rec.mode}));S.target=5;loadEx();plan()};
 }
 function exSheet(i){
  const d=D(),e=d.ex[i],w={sets:e.sets,reps:e.reps,load:e.load,mode:e.mode};
- const row=(k,l,u,mn,mx)=>`<div class="sw"><span class="t"><b style="font-weight:500">${l}</b><span class="num">Recommended: ${e.rec[k]}${u}</span></span><span class="val num">${w[k]}${u}</span><div class="stp"><button data-k="${k}" data-d="-1" aria-label="Less ${l}" ${w[k]<=mn?'disabled':''}>−</button><button data-k="${k}" data-d="1" aria-label="More ${l}" ${w[k]>=mx?'disabled':''}>+</button></div></div>`;
- const inner=()=>`${row('sets','Sets','',1,5)}${row('reps','Reps','',5,20)}${row('load','Load',' lb',1,e.max)}
+ const row=(k,l,recTx,valTx,mn,mx)=>`<div class="sw"><span class="t"><b style="font-weight:500">${l}</b><span class="num">Recommended: ${recTx}</span></span><span class="val num">${valTx}</span><div class="stp"><button data-k="${k}" data-d="-1" aria-label="Less ${l}" ${w[k]<=mn?'disabled':''}>−</button><button data-k="${k}" data-d="1" aria-label="More ${l}" ${w[k]>=mx?'disabled':''}>+</button></div></div>`;
+ const inner=()=>`${row('sets','Sets',e.rec.sets,w.sets,1,5)}${row('reps','Reps',e.rec.reps,w.reps,5,20)}${row('load','Load',fmtW(e.rec.load),fmtW(w.load),1,e.max)}
   <div style="padding:10px 0 12px;border-top:1px solid var(--sep)"><b style="font-weight:500">Resistance mode</b><div class="seg" style="margin-top:8px" id="exm">${Object.keys(MODE).map(m=>`<button data-m="${m}" aria-pressed="${w.mode===m}">${MODE[m]}</button>`).join('')}</div><p class="sub" style="font-size:14px;margin-top:8px">${MODETX[w.mode]}</p></div>`;
  sheet(`${player(e)}<h2 style="margin-top:14px">${e.n}</h2><p class="sub" style="font-size:14px;margin-top:4px">Anchor: ${e.anchor}. Attachment: ${e.att}.</p>
  <h3 style="margin:16px 0 0">How to do it</h3><ol class="steps">${e.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
@@ -462,14 +501,14 @@ function programSheet(){
 const MET={load:{l:'Strength',u:' lb',c:'--pri'},rom:{l:'Range',u:'°',c:'--gold'},ses:{l:'Sessions',u:'',c:'--org'}};
 const ro=new ResizeObserver(()=>drawChart());
 function progress(){
- const d=D(),k=S.metric,m=MET[k],v=k==='ses'?d.ses.map((x,i)=>i===7?sessWeek():x):d[k],sel=S.sel;
+ const d=D(),k=S.metric,m=MET[k],vu=k==='load'?' '+wU():m.u,v=k==='ses'?d.ses.map((x,i)=>i===7?sessWeek():x):k==='load'?d.load.map(wVal):d[k],sel=S.sel;
  const title=k==='load'?d.ex[S.j==='knee'?0:2].n+' load':k==='rom'?d.check+', weekly check-in':'Sessions per week';
- const first=v.findIndex(x=>x>0),diff=first<0?0:v[7]-v[first];
- const dl=k==='ses'?`Target ${S.target} a week`:first<0?'No data yet':`${diff>=0?'Up '+diff:'Down '+(-diff)}${m.u} since week ${first+1}`;
+ const first=v.findIndex(x=>x>0),diff=first<0?0:+(v[7]-v[first]).toFixed(1);
+ const dl=k==='ses'?`Target ${S.target} a week`:first<0?'No data yet':`${diff>=0?'Up '+diff:'Down '+(-diff)}${vu} since week ${first+1}`;
  $('progress').innerHTML=`
  <header class="lt"><h1>Progress</h1></header>
  <div class="seg" id="met" role="group" aria-label="Metric" style="margin-top:10px">${Object.keys(MET).map(x=>`<button data-k="${x}" aria-pressed="${k===x}">${MET[x].l}</button>`).join('')}</div>
- <div style="padding:16px 4px 0"><p class="over">${title}</p><div class="big num" style="color:var(${m.c})">${v[sel]||'–'}<small>${k==='ses'?' of '+S.target:m.u.trim()}</small></div><p class="sub" style="font-size:14px">Week ${sel+1}${sel===7?', this week':''}. <span class="delta">${dl}</span></p></div>
+ <div style="padding:16px 4px 0"><p class="over">${title}</p><div class="big num" style="color:var(${m.c})">${v[sel]||'–'}<small>${k==='ses'?' of '+S.target:vu.trim()}</small></div><p class="sub" style="font-size:14px">Week ${sel+1}${sel===7?', this week':''}. <span class="delta">${dl}</span></p></div>
  <div class="fig" style="margin-top:8px"><svg id="chart" role="img" aria-label="${title} by week"></svg></div>
  <p class="fn" style="margin-top:4px">Tap a week to see it.${k==='rom'?' Dashed line is this phase’s goal.':k==='ses'?' Dashed line is your weekly target.':' Loads come from your session logs.'}</p>
  ${k==='rom'?`<button class="btn tint" id="logRom" style="margin-top:12px">Log this week’s ${d.check.toLowerCase()}</button>`:''}
@@ -484,7 +523,7 @@ function progress(){
  <p class="sub" style="padding:0 4px">${S.why?`You're doing this to <b style="color:var(--ink);font-weight:600">${esc(S.why.toLowerCase())}</b>. We'll remind you of it on tough days.`:'Pick what you’re working toward. We’ll remind you of it on tough days.'}</p>
  <div class="chips" id="why" style="padding:0 4px">${d.why.map(w=>`<button aria-pressed="${S.why===w}">${esc(w)}</button>`).join('')}</div>
  <h3 class="sh">History</h3>
- <ul class="list" id="hList">${S.hist[S.j].map((h,i)=>`<li><button class="exrow" data-h="${i}" aria-label="Open the ${esc(h[0])} session"><div class="t" style="flex:1"><b>${h[0]}, ${h[1]}</b><span class="one">${h[4]} · ${h[5]}</span></div><div style="text-align:right;flex:none"><b class="num" style="font-weight:600">${h[2]} lb</b><span class="row" style="gap:5px;font-size:13px;color:var(--ink2);justify-content:flex-end"><i style="width:8px;height:8px;border-radius:50%;background:${painCol(h[3])}"></i><span class="num">Pain ${h[3]}</span></span></div>${ic('chev','','chev')}</button></li>`).join('')}</ul>
+ <ul class="list" id="hList">${S.hist[S.j].map((h,i)=>`<li><button class="exrow" data-h="${i}" aria-label="Open the ${esc(h[0])} session"><div class="t" style="flex:1"><b>${h[0]}, ${h[1]}</b><span class="one">${h[4]} · ${h[5]}</span></div><div style="text-align:right;flex:none"><b class="num" style="font-weight:600">${fmtW(h[2])}</b><span class="row" style="gap:5px;font-size:13px;color:var(--ink2);justify-content:flex-end"><i style="width:8px;height:8px;border-radius:50%;background:${painCol(h[3])}"></i><span class="num">Pain ${h[3]}</span></span></div>${ic('chev','','chev')}</button></li>`).join('')}</ul>
  <p class="fn">Tap a session to see every set, rep check and cue. Eight weeks of sample data. Loads shown for ${d.ex[S.j==='knee'?0:2].n.toLowerCase()}.</p>`;
  $('met').onclick=e=>{const b=e.target.closest('button');if(b){S.metric=b.dataset.k;progress()}};
  $('chart').onclick=e=>{const t=e.target.closest('[data-w]');if(t){S.sel=+t.dataset.w;progress()}};
@@ -495,10 +534,11 @@ function progress(){
 }
 function drawChart(){
  const s=$('chart');if(!s||!s.clientWidth)return;
- const W=s.clientWidth,H=s.clientHeight,d=D(),k=S.metric,m=MET[k],v=k==='ses'?d.ses.map((x,i)=>i===7?sessWeek():x):d[k];
- const top=k==='rom'?Math.ceil((Math.max(d.goal,...v)+10)/40)*40:k==='ses'?Math.max(8,S.target,...v):Math.ceil((Math.max(...v,1)+4)/5)*5,bot=0,goal=k==='rom'?d.goal:k==='ses'?S.target:null;
+ const W=s.clientWidth,H=s.clientHeight,d=D(),k=S.metric,m=MET[k],v=k==='ses'?d.ses.map((x,i)=>i===7?sessWeek():x):k==='load'?d.load.map(wVal):d[k];
+ const st=k==='rom'?40:k==='ses'?2:S.prefs.w==='kg'?2:5;
+ const top=k==='rom'?Math.ceil((Math.max(d.goal,...v)+10)/40)*40:k==='ses'?Math.max(8,S.target,...v):Math.ceil((Math.max(...v,1)+(S.prefs.w==='kg'?2:4))/st)*st,bot=0,goal=k==='rom'?d.goal:k==='ses'?S.target:null;
  const L=4,R=34,T=10,B=24,cw=(W-L-R)/8,x=i=>L+(i+.5)*cw,y=q=>T+(H-T-B)*(1-(q-bot)/(top-bot));
- const st=k==='rom'?40:k==='ses'?2:5,tk=[];for(let t=bot;t<=top;t+=st)tk.push(t);
+ const tk=[];for(let t=bot;t<=top;t+=st)tk.push(t);
  let g=tk.map(t=>`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--sep)"/><text x="${W-R+6}" y="${y(t)+4}" font-size="12" fill="var(--ink2)">${t}</text>`).join('');
  if(goal!=null)g+=`<line x1="${L}" x2="${W-R}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--ink2)" stroke-dasharray="4 4"/>`;
  const bw=Math.min(26,cw*.58);
@@ -518,45 +558,139 @@ function romSheet(){
  $('rS').onclick=()=>{d.rom[7]=v;closeSheet();S.metric='rom';render()};
 }
 
-/* ---------- Sharing ---------- */
-function sharing(){
- const sh=S.share,inc=sh.inc,L={log:'Session log',load:'Loads, sets and reps',rom:'Range-of-motion check-ins',pain:'Pain and difficulty ratings',notes:'My notes'};
- $('sharing').innerHTML=`
- <header class="lt"><h1>Sharing</h1></header>
- <p class="sub" style="padding:6px 4px 14px">Every session is tracked. Send a progress report to your physiotherapist by email, so they can follow along and suggest changes.</p>
+/* ---------- Settings (Account, Preferences, Sharing) ---------- */
+function settings(){
+ const d=D(),sh=S.share,inc=sh.inc,L={log:'Session log',load:'Loads, sets and reps',rom:'Range-of-motion check-ins',pain:'Pain and difficulty ratings',notes:'My notes'};
+ $('settings').innerHTML=`
+ <header class="lt"><h1>${esc(tx('settings'))}</h1></header>
+ <h3 class="sh" style="margin-top:14px">${esc(tx('accountSec'))}</h3>
+ <div class="card" style="padding:4px 16px"><ul class="list">
+  <li><button class="exrow" id="stProf"><span class="av" style="width:36px;height:36px;font-size:13px">${esc(initials(S.profile.name))}</span><div class="t"><b>${esc(tx('profile'))}</b><span class="one">${esc(S.profile.name)} · ${esc(d.prog)}</span></div>${ic('chev','','chev')}</button></li>
+  <li><button class="exrow" id="stAcc"><div class="t"><b>${esc(tx('account'))}</b><span class="one">${esc(S.account.signedIn?S.account.email:'Signed out (demo mode)')} · On this device</span></div>${ic('chev','','chev')}</button></li>
+  <li><button class="exrow" id="stNotif"><div class="t"><b>${esc(tx('notif'))}</b><span>${S.remind?`On · ${esc(S.remindAt)}`:'Off'}</span></div>${ic('chev','','chev')}</button></li>
+ </ul></div>
+ <h3 class="sh">${esc(tx('prefsSec'))}</h3>
+ <div class="card" style="padding:4px 16px">
+  <ul class="list">
+   <li><button class="exrow" id="stUnits"><div class="t"><b>${esc(tx('units'))}</b><span>${S.prefs.w} · ${S.prefs.l}</span></div>${ic('chev','','chev')}</button></li>
+   <li><button class="exrow" id="stLang"><div class="t"><b>${esc(tx('lang'))}</b><span>${esc(LANGS[S.prefs.lang])}</span></div>${ic('chev','','chev')}</button></li>
+  </ul>
+  <div style="padding:12px 0 10px;border-top:1px solid var(--sep)">
+   <b style="font-weight:500;display:block;margin-bottom:8px">${esc(tx('theme'))}</b>
+   <div class="seg" id="stTheme" role="group" aria-label="Theme">${[['system',tx('themes')[0]],['light',tx('themes')[1]],['dark',tx('themes')[2]]].map(([k,l])=>`<button data-th="${k}" aria-pressed="${S.prefs.theme===k}">${esc(l)}</button>`).join('')}</div>
+  </div>
+ </div>
+ <h3 class="sh" id="sec-sharing">${esc(tx('sharingSec'))}</h3>
+ <p class="sub" style="padding:0 4px 12px;font-size:14px">Every session is tracked. Send a progress report to your physiotherapist by email, so they can follow along and suggest changes.</p>
  <div class="card row"><span class="av">${ic('mail','width:20px;height:20px')}</span><div style="flex:1"><b style="font-weight:600">${esc(sh.name)}</b><p class="sub" style="font-size:14px">${esc(sh.to)}</p></div><button id="edC" style="color:var(--pri);font-weight:600;min-height:44px;padding:0 4px">Edit</button></div>
- <h3 class="sh">Include in reports</h3>
+ <p class="over" style="margin:16px 4px 6px">Include in reports</p>
  <div class="card" style="padding:2px 16px">${Object.keys(L).map(k=>`<label class="sw"><span class="t" style="font-weight:500">${L[k]}</span><input type="checkbox" data-inc="${k}" ${inc[k]?'checked':''}></label>`).join('')}</div>
  <div class="card" style="padding:2px 16px"><label class="sw"><span class="t"><b style="font-weight:500">Send automatically</b><span>Every Monday at 8:00 AM</span></span><input type="checkbox" id="auto" ${sh.auto?'checked':''}></label></div>
- <h3 class="sh">This week's report</h3>
+ <p class="over" style="margin:16px 4px 6px">This week's report</p>
  <div class="paper">${report()}</div>
- <button class="btn pri" id="sendNow" style="margin-top:14px">${ic('mail','width:20px;height:20px')}Email report now</button>
- <h3 class="sh">Sent</h3>
+ <button class="btn pri" id="sendNow" style="margin-top:12px">${ic('mail','width:20px;height:20px')}Email report now</button>
+ <p class="over" style="margin:18px 4px 4px">Sent</p>
  <ul class="list">${sh.sent.map(s=>`<li><div class="t"><b>${esc(s[1])}</b><span>${esc(s[0])} to ${esc(sh.to)}</span></div>${ic('check','color:var(--grn);width:18px;height:18px')}</li>`).join('')}</ul>
  <p class="fn">Sample address. Nothing is emailed from this concept.</p>`;
- $('sharing').querySelectorAll('[data-inc]').forEach(c=>c.onchange=()=>{inc[c.dataset.inc]=c.checked;sharing()});
- $('auto').onchange=e=>{sh.auto=e.target.checked};
+ $('stProf').onclick=profileSheet;$('stAcc').onclick=accountSheet;$('stNotif').onclick=notifSheet;
+ $('stUnits').onclick=unitsSheet;$('stLang').onclick=langSheet;
+ $('stTheme').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.prefs.theme=b.dataset.th;applyPrefs();savePrefs();settings()};
+ $('settings').querySelectorAll('[data-inc]').forEach(c=>c.onchange=()=>{inc[c.dataset.inc]=c.checked;savePrefs();settings()});
+ $('auto').onchange=e=>{sh.auto=e.target.checked;savePrefs()};
  $('edC').onclick=contactSheet;$('sendNow').onclick=mailSheet;
+}
+function profileSheet(){
+ let prog=S.j,why=S.why;
+ sheet(`<div class="row" style="margin-bottom:4px"><span class="av">${esc(initials(S.profile.name))}</span><h2>Profile</h2></div>
+ <form id="pfF"><label class="field">Name<input id="pfN" value="${esc(S.profile.name)}" autocomplete="off"></label>
+ <label class="field">Clinic<input id="pfC" value="${esc(S.profile.clinic)}" autocomplete="off"></label>
+ <p class="field" style="margin-bottom:6px">Program</p>
+ <div class="seg" id="pfP" role="group" aria-label="Program">${[['knee','Knee (ACL)'],['sh','Shoulder']].map(([k,l])=>`<button type="button" data-j="${k}" aria-pressed="${prog===k}">${l}</button>`).join('')}</div>
+ <p class="field" style="margin-bottom:6px">Working toward</p>
+ <div class="chips" id="pfW" style="margin-top:0"></div>
+ <button class="btn pri" style="margin-top:18px">Save</button></form>`);
+ const chips=()=>{$('pfW').innerHTML=P[prog].why.map(w=>`<button type="button" aria-pressed="${why===w}">${esc(w)}</button>`).join('')};
+ chips();
+ $('pfP').onclick=e=>{const b=e.target.closest('button');if(!b)return;prog=b.dataset.j;if(!P[prog].why.includes(why))why=null;for(const x of $('pfP').children)x.setAttribute('aria-pressed',x.dataset.j===prog);chips()};
+ $('pfW').onclick=e=>{const b=e.target.closest('button');if(!b)return;why=why===b.textContent?null:b.textContent;for(const x of $('pfW').children)x.setAttribute('aria-pressed',x.textContent===why)};
+ $('pfF').onsubmit=e=>{e.preventDefault();S.profile.name=$('pfN').value.trim()||'Chris';S.profile.clinic=$('pfC').value.trim();S.why=why;if(S.j!==prog){S.j=prog;S.e=0;S.set=0;S.rep=0;S.t=0;S.sel=7;S.lg=null;S.feel={};loadEx()}savePrefs();closeSheet();render()};
+}
+function accountSheet(){
+ sheet(`<h2>Account</h2><p class="sub" style="margin-top:4px">Your data stays on this device in this mockup.</p>
+ <form id="acF" novalidate><label class="field">Email<input id="acE" type="email" value="${esc(S.account.email)}" autocomplete="off"></label>
+ <p class="fn" style="margin:6px 0 0" id="acErr"></p>
+ <button class="btn pri" style="margin-top:12px">Save email</button></form>
+ <div class="note">${ic('heart')}<p>All sessions, form videos and Ask Sam questions stay on this device.</p></div>
+ <div class="card" style="padding:4px 16px;margin-top:12px"><ul class="list"><li><button class="exrow" id="acDev"><div class="t"><b>Rehab unit</b><span>Connected · 82% battery</span></div>${ic('chev','','chev')}</button></li></ul></div>
+ <div style="display:grid;gap:8px;margin-top:12px">
+  <button class="btn tint" id="acAuth">${S.account.signedIn?'Sign out':'Sign in'}</button>
+  <button class="btn" id="acReset" style="color:var(--red)">Reset settings to defaults</button>
+ </div>`);
+ $('acF').onsubmit=e=>{e.preventDefault();const em=$('acE').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('acErr').textContent='Enter a valid email address.';$('acErr').style.color='var(--red)';return}S.account.email=em;S.account.signedIn=true;savePrefs();closeSheet();settings()};
+ $('acDev').onclick=deviceSheet;
+ $('acAuth').onclick=()=>{S.account.signedIn=!S.account.signedIn;savePrefs();closeSheet();settings()};
+ $('acReset').onclick=()=>{const d0=DEF_SET();d0.share.sent=S.share.sent;Object.assign(S,d0);LS.set('prSettings',null);applyPrefs();loadEx();closeSheet();render()};
+}
+function notifSheet(){
+ const times=['7:00 AM','9:00 AM','12:00 PM','6:00 PM','8:00 PM'];
+ sheet(`<h2>Notifications</h2>
+ <div class="card" style="padding:2px 16px;margin-top:12px">
+  <label class="sw"><span class="t"><b style="font-weight:500">Training reminders</b><span>On training days</span></span><input type="checkbox" id="ntRem" ${S.remind?'checked':''}></label>
+  <label class="sw"><span class="t"><b style="font-weight:500">Streak & weekly goal</b><span>Celebrations when you hit your target</span></span><input type="checkbox" id="ntStr" ${S.notif.streak?'checked':''}></label>
+  <label class="sw"><span class="t"><b style="font-weight:500">Weekly report reminder</b><span>Monday summary check-in</span></span><input type="checkbox" id="ntRep" ${S.notif.report?'checked':''}></label>
+ </div>
+ <p class="over" style="margin:14px 4px 0">Reminder time</p>
+ <div class="chips" id="ntTm">${times.map(t=>`<button aria-pressed="${S.remindAt===t}">${t}</button>`).join('')}</div>
+ <button class="btn pri" data-x style="margin-top:18px">Done</button>`);
+ const sync=()=>{savePrefs();today();plan();settings()};
+ $('ntRem').onchange=e=>{S.remind=e.target.checked;sync()};
+ $('ntStr').onchange=e=>{S.notif.streak=e.target.checked;sync()};
+ $('ntRep').onchange=e=>{S.notif.report=e.target.checked;sync()};
+ $('ntTm').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.remindAt=b.textContent;S.remind=true;$('ntRem').checked=true;for(const x of $('ntTm').children)x.setAttribute('aria-pressed',x.textContent===S.remindAt);sync()};
+}
+function unitsSheet(){
+ sheet(`<h2>Units</h2>
+ <div class="card" style="margin-top:12px">
+  <b style="font-weight:500;display:block;margin-bottom:8px">Weight & cable force</b>
+  <div class="seg" id="unW" role="group" aria-label="Weight units">${[['lb','lb (pounds)'],['kg','kg (kilograms)']].map(([k,l])=>`<button data-u="${k}" aria-pressed="${S.prefs.w===k}">${l}</button>`).join('')}</div>
+  <b style="font-weight:500;display:block;margin:16px 0 8px">Cable pull length</b>
+  <div class="seg" id="unL" role="group" aria-label="Length units">${[['cm','cm (centimetres)'],['in','in (inches)']].map(([k,l])=>`<button data-u="${k}" aria-pressed="${S.prefs.l===k}">${l}</button>`).join('')}</div>
+ </div>
+ <p class="fn">Range-of-motion angles always stay in degrees (°).</p>
+ <button class="btn pri" data-x style="margin-top:16px">Done</button>`);
+ const upd=(el,k,v)=>{S.prefs[k]=v;for(const b of el.children)b.setAttribute('aria-pressed',b.dataset.u===v);savePrefs();syncRun();render()};
+ $('unW').onclick=e=>{const b=e.target.closest('button');if(b)upd($('unW'),'w',b.dataset.u)};
+ $('unL').onclick=e=>{const b=e.target.closest('button');if(b)upd($('unL'),'l',b.dataset.u)};
+}
+function langSheet(){
+ const row=k=>`<li role="radio" tabindex="0" aria-checked="${S.prefs.lang===k}" data-l="${k}"><div class="t"><b>${LANGS[k]}</b></div>${ic('check','width:20px;height:20px','ck')}</li>`;
+ sheet(`<h2>Language</h2>
+ <div class="card" style="padding:4px 16px;margin-top:12px"><ul class="list radio" role="radiogroup" aria-label="Language" id="lgR">${Object.keys(LANGS).map(row).join('')}</ul></div>
+ <p class="fn">Tabs and settings update immediately. Exercise instructions and Ask Sam stay in English in this concept.</p>
+ <button class="btn pri" data-x style="margin-top:16px">Done</button>`);
+ const pick=k=>{S.prefs.lang=k;applyPrefs();savePrefs();render();closeSheet()};
+ $('lgR').onclick=e=>{const li=e.target.closest('li');if(li)pick(li.dataset.l)};
+ $('lgR').onkeydown=e=>{const li=e.target.closest('li');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pick(li.dataset.l)}};
 }
 function report(){
  const d=D(),inc=S.share.inc,h=S.hist[S.j],r=[];
  if(inc.log)r.push(['Sessions',`${sessWeek()} of ${S.target} planned`]);
- if(inc.load)r.push([d.ex[S.j==='knee'?0:2].n,`${d.load[6]} → ${d.load[7]} lb, 3 × 12`]);
+ if(inc.load)r.push([d.ex[S.j==='knee'?0:2].n,`${wVal(d.load[6])} → ${fmtW(d.load[7])}, 3 × 12`]);
  if(inc.rom)r.push([d.check,`${d.rom[7]}° (was ${d.rom[6]}°)`]);
  if(inc.pain)r.push(['Average pain',`${d.pain[7]} / 10, felt "${(h.find(x=>x[4]!=='Stopped early')||h[0])[4].toLowerCase()}"`]);
  if(inc.notes)r.push(['Notes','"Slight ache after squats on Wednesday."']);
- return `<div class="row sp" style="margin-bottom:8px"><h3>Progress report, Nov 21 to 27</h3></div><p class="sub" style="font-size:13px;margin-bottom:6px">Chris, ${d.progL}, week ${d.wk}</p>${r.length?r.map(x=>`<div class="row sp"><span style="color:var(--ink2)">${x[0]}</span><b class="num" style="font-weight:600;text-align:right">${esc(x[1])}</b></div>`).join(''):'<p class="sub">Turn on at least one item above.</p>'}`;
+ return `<div class="row sp" style="margin-bottom:8px"><h3>Progress report, Nov 21 to 27</h3></div><p class="sub" style="font-size:13px;margin-bottom:6px">${esc(S.profile.name)}, ${d.progL}, week ${d.wk}</p>${r.length?r.map(x=>`<div class="row sp"><span style="color:var(--ink2)">${x[0]}</span><b class="num" style="font-weight:600;text-align:right">${esc(x[1])}</b></div>`).join(''):'<p class="sub">Turn on at least one item above.</p>'}`;
 }
 function contactSheet(){
- sheet(`<h2>Physiotherapist</h2><form id="cf"><label class="field">Name<input id="cN" value="${esc(S.share.name)}" autocomplete="off"></label><label class="field">Email<input id="cE" type="email" value="${esc(S.share.to)}" autocomplete="off"></label><p class="fn" style="margin:8px 0 0" id="cErr"></p><button class="btn pri" style="margin-top:14px">Save</button></form>`);
- $('cf').onsubmit=e=>{e.preventDefault();const em=$('cE').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('cErr').textContent='Enter a valid email address.';$('cErr').style.color='var(--red)';return}S.share.to=em;S.share.name=$('cN').value.trim()||'Your physiotherapist';closeSheet();sharing()};
+ sheet(`<h2>Physiotherapist</h2><form id="cf" novalidate><label class="field">Name<input id="cN" value="${esc(S.share.name)}" autocomplete="off"></label><label class="field">Email<input id="cE" type="email" value="${esc(S.share.to)}" autocomplete="off"></label><p class="fn" style="margin:8px 0 0" id="cErr"></p><button class="btn pri" style="margin-top:14px">Save</button></form>`);
+ $('cf').onsubmit=e=>{e.preventDefault();const em=$('cE').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){$('cErr').textContent='Enter a valid email address.';$('cErr').style.color='var(--red)';return}S.share.to=em;S.share.name=$('cN').value.trim()||'Your physiotherapist';savePrefs();closeSheet();settings()};
 }
 function mailSheet(){
  const d=D();
- sheet(`<h2>Email report</h2><div class="mail" style="margin-top:12px"><div class="row"><span>To</span><span>${esc(S.share.to)}</span></div><div class="row"><span>Subject</span><span>Chris: rehab progress, Nov 21 to 27</span></div><div class="row" style="align-items:flex-start"><span>Attached</span><span>${ic('plan','width:18px;height:18px;display:inline;vertical-align:-3px')} progress-report.pdf (${d.prog}, 8 weeks of data)</span></div></div>
+ sheet(`<h2>Email report</h2><div class="mail" style="margin-top:12px"><div class="row"><span>To</span><span>${esc(S.share.to)}</span></div><div class="row"><span>Subject</span><span>${esc(S.profile.name)}: rehab progress, Nov 21 to 27</span></div><div class="row" style="align-items:flex-start"><span>Attached</span><span>${ic('plan','width:18px;height:18px;display:inline;vertical-align:-3px')} progress-report.pdf (${d.prog}, 8 weeks of data)</span></div></div>
  <p class="sub" style="font-size:15px;margin-top:12px">Hi, here's my progress from the rehab unit this week. The report has my session log and loads. Any changes you'd suggest are welcome.</p>
  <button class="btn pri" id="mS" style="margin-top:16px">Send</button><button class="btn" data-x style="margin-top:6px;color:var(--pri)">Cancel</button>`);
- $('mS').onclick=()=>{S.share.sent.unshift(['Today','Report sent manually']);closeSheet();sharing()};
+ $('mS').onclick=()=>{S.share.sent.unshift(['Today','Report sent manually']);closeSheet();settings()};
 }
 
 /* ---------- Session ---------- */
@@ -572,7 +706,7 @@ function arc(a,b,r){if(b<=a)b=a+.01;const p=arcP(a,r),q=arcP(b,r),lg=(b-a)/SCALE
 function dial(){
  const e=cur();let t='';
  for(let v=0;v<=SCALE;v+=5){const mj=v%15===0,p=arcP(v,mj?110:114),q=arcP(v,122);t+=`<line x1="${f1(p[0])}" y1="${f1(p[1])}" x2="${f1(q[0])}" y2="${f1(q[1])}" stroke="${v>S.lim?'#48484a':'#8e8e93'}" stroke-width="${mj?2:1}"/>`;
-  if(mj){const l=arcP(v,138);t+=`<text x="${f1(l[0])}" y="${f1(l[1]+4)}" text-anchor="middle" font-size="12" fill="#8e8e93" font-family="ui-rounded,-apple-system,sans-serif">${v}</text>`}}
+  if(mj){const l=arcP(v,138);t+=`<text x="${f1(l[0])}" y="${f1(l[1]+4)}" text-anchor="middle" font-size="12" fill="#8e8e93" font-family="ui-rounded,-apple-system,sans-serif">${lVal(v)}</text>`}}
  const c1=arcP(S.lim,86),c2=arcP(S.lim,124),k=arcP(Math.min(S.pos,SCALE),96);
  $('dial').innerHTML=`<path d="${arc(0,SCALE,96)}" fill="none" stroke="#271d48" stroke-width="16" stroke-linecap="round"/>
  <path d="${arc(e.pull[0],e.pull[1],96)}" fill="none" stroke="#4a3590" stroke-width="16" stroke-linecap="round"/>
@@ -586,20 +720,21 @@ function syncRun(){
  $('rTitle').textContent=e.n;$('rSub').textContent=`Exercise ${S.e+1} of ${d.ex.length} · Set ${Math.min(S.set+1,e.sets)} of ${e.sets}`;
  const fr=FS.on&&FS.res[e.id]||[];$('rReps').innerHTML=Array.from({length:e.reps},(_,i)=>`<i class="${i<S.rep?(fr[S.set*e.reps+i]===false?'y x':'y'):''}"></i>`).join('');
  if(S.rest>0){$('rBig').innerHTML=mmss(S.rest);$('rRep').textContent='Rest before the next set';$('rSkip').hidden=false}
- else{$('rBig').innerHTML=S.load+'<small>lb</small>';$('rRep').textContent=`Rep ${Math.min(S.rep+1,e.reps)} of ${e.reps}`;$('rSkip').hidden=true}
+ else{$('rBig').innerHTML=`${wVal(S.load)}<small>${wU()}</small>`;$('rRep').textContent=`Rep ${Math.min(S.rep+1,e.reps)} of ${e.reps}`;$('rSkip').hidden=true}
  for(const b of $('rMode').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
  $('rModeTx').textContent=MODETX[S.mode];
- $('vLoad').textContent=S.load+' lb';$('loadTx').textContent=`Plan: ${e.load} lb, max ${e.max} lb`;$('vLim').textContent=S.lim+' cm';
+ $('vLoad').textContent=fmtW(S.load);$('loadTx').textContent=`Plan: ${fmtW(e.load)}, max ${fmtW(e.max)}`;$('vLim').textContent=fmtL(S.lim);
  const lim={load:[1,e.max],lim:[e.pull[1],SCALE]};
  for(const b of document.querySelectorAll('.ctl .stp button')){const k=b.dataset.s,val=k==='load'?S.load:S.lim;b.disabled=+b.dataset.d<0?val<=lim[k][0]:val>=lim[k][1]}
- $('lP').textContent=Math.round(S.pos);$('lT').textContent=mmss(S.t);
+ $('lFL').textContent=`Cable force ${wU()}`;$('lPL').textContent=`Pull ${lU()}`;
+ $('lP').textContent=lVal(S.pos);$('lT').textContent=mmss(S.t);
  $('rPlay').innerHTML=ic(S.run?'pause':'play');$('rPlay').setAttribute('aria-label',S.run?'Pause':'Start');
  if(!S.run&&!S.msg)$('rCue').textContent=S.t===0?'Clip in and stand ready. Stop releases the cable instantly.':S.rep===0&&S.set===0?`Press play to start ${e.n.toLowerCase()}.`:'Paused. Press play to continue.';
  dial();
 }
 $('run').querySelector('.ctl').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;S.msg=0;
  if(b.dataset.m)S.mode=b.dataset.m;else if(b.dataset.s==='load')S.load+= +b.dataset.d;else if(b.dataset.s==='lim')S.lim+= +b.dataset.d;
- if(b.dataset.m)slog('mode',`Mode changed to ${MODE[S.mode]}`,1);else if(b.dataset.s==='load')slog('load',`Load changed to ${S.load} lb`,1);else if(b.dataset.s==='lim')slog('lim',`Pull limit set to ${S.lim} cm`,1);
+ if(b.dataset.m)slog('mode',`Mode changed to ${MODE[S.mode]}`,1);else if(b.dataset.s==='load')slog('load',`Load changed to ${fmtW(S.load)}`,1);else if(b.dataset.s==='lim')slog('lim',`Pull limit set to ${fmtL(S.lim)}`,1);
  syncRun()});
 let raf=0,last=0;
 const DUR=[2,1,3];
@@ -612,7 +747,7 @@ function step(t){
   S.pt+=dt;if(S.pt>=DUR[S.ph]){S.pt=0;S.ph=(S.ph+1)%3;if(S.ph===0){S.rep++;
    if(S.rep>=e.reps){sbegin();const fr=FS.on&&FS.res[e.id]||[],fs=FS.on?fr.slice(S.fr0||0):null;S.fr0=fr.length;
     S.lg.sets.push({ex:e.n,id:e.id,set:S.set+1,reps:e.reps,load:S.load,mode:S.mode,lim:S.lim,pull:e.pull.slice(),dur:S.t-S.st,form:fs});S.st=S.t;
-    slog('set',`Set ${S.set+1} of ${e.sets} done: ${e.reps} reps at ${S.load} lb, ${MODE[S.mode]}${fs&&fs.length?`, ${fs.filter(Boolean).length} of ${fs.length} reps good form`:''}`);
+    slog('set',`Set ${S.set+1} of ${e.sets} done: ${e.reps} reps at ${fmtW(S.load)}, ${MODE[S.mode]}${fs&&fs.length?`, ${fs.filter(Boolean).length} of ${fs.length} reps good form`:''}`);
     S.rep=0;S.set++;
     if(S.set>=e.sets){pause();S.msg=1;feelSheet();return}
     S.rest=45;}}}
@@ -620,7 +755,7 @@ function step(t){
   if(S.rest===0&&!(FS.cueT>performance.now())){$('rCue').textContent=d.cue[S.ph];$('rCue').className='cue'}
  }
  const p=(S.pos-lo)/(hi-lo),fo=S.rest>0||S.pos<=0?0:S.mode==='band'?S.load*(.55+.6*p):S.mode==='ecc'&&S.ph===2?S.load*1.3:S.mode==='iso'?S.load*(.9+.15*Math.sin(t/200)):S.load;
- $('lF').textContent=Math.round(fo);
+ $('lF').textContent=S.prefs.w==='kg'?wVal(fo):Math.round(fo);
  syncRun();raf=requestAnimationFrame(step);
 }
 function play(){if(S.run)return;const fresh=!S.lg;sbegin();if(fresh)slog('start',`Started ${cur().n.toLowerCase()}`);else slog('play','Resumed');if(FS.on&&!FS.run)fsStart();S.run=true;S.msg=0;last=performance.now();syncRun();cancelAnimationFrame(raf);raf=requestAnimationFrame(step)}
@@ -639,7 +774,7 @@ function sampleDet(h,i){const d=D(),ex=d.ex,main=ex[S.j==='knee'?0:2],ev=[],sets
   for(let s=0;s<e.sets;s++){const dur=e.reps*6+rnd()*8,form=fc?Array.from({length:e.reps},()=>rnd()>.12):null;t+=dur;
    sets.push({ex:e.n,id:e.id,set:s+1,reps:e.reps,load:ld,mode:e.mode,lim:e.pull[1]+6,pull:e.pull.slice(),dur,form});
    if(form)form.forEach((ok,r)=>{if(!ok){const lab=(FX[e.id]&&Object.values(FX[e.id].v)[0].rep||[]).map(x=>x[1]);ev.push({t:t-dur+(r+1)*6,k:'form',txt:`Rep ${r+1}, set ${s+1}: ${(lab[Math.floor(rnd()*lab.length)]||'form flagged').toLowerCase()}`,ex:e.n})}});
-   ev.push({t,k:'set',txt:`Set ${s+1} of ${e.sets} done: ${e.reps} reps at ${ld} lb, ${MODE[e.mode]}${form?`, ${form.filter(Boolean).length} of ${form.length} reps good form`:''}`,ex:e.n});
+   ev.push({t,k:'set',txt:`Set ${s+1} of ${e.sets} done: ${e.reps} reps at ${fmtW(ld)}, ${MODE[e.mode]}${form?`, ${form.filter(Boolean).length} of ${form.length} reps good form`:''}`,ex:e.n});
    if(s<e.sets-1)t+=45}
   feel[e.id]=e===main?h[4]:'Just right';ev.push({t,k:'feel',txt:`Rated ${e.n.toLowerCase()} ${feel[e.id].toLowerCase()}`,ex:e.n})});
  ev.push({t,k:'pain',txt:`Pain after the session: ${h[3]} out of 10`,ex:''});
@@ -655,7 +790,7 @@ function histSheet(i){const d=D(),h=S.hist[S.j][i],det=h[6]||sampleDet(h,i),by={
   <div><b class="num" style="font-size:20px;color:${painCol(det.pain)}">${det.pain}/10</b><div class="sub" style="font-size:13px">Pain after</div></div>
   ${fa.length?`<div><b class="num" style="font-size:20px">${Math.round(good/fa.length*100)}%</b><div class="sub" style="font-size:13px">Good form</div></div>`:''}
  </div></div>
- ${Object.entries(by).map(([n,ss])=>{const e=d.ex.find(x=>x.n===n);return`<h3 class="sh">${esc(n)}</h3><div class="card" style="padding:4px 16px"><ul class="list">${ss.map(x=>`<li><span class="t" style="flex:1"><b>Set ${x.set}: ${x.reps} reps at ${x.load} lb</b><span>${MODE[x.mode]} · pull ${x.pull[0]} to ${x.pull[1]} cm, limit ${x.lim} cm · ${mmss(x.dur)}${x.form&&x.form.length?` · ${x.form.filter(Boolean).length} of ${x.form.length} good`:''}</span>${x.form&&x.form.length?`<span class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap" aria-label="Rep by rep form">${x.form.map((ok,r)=>`<i title="Rep ${r+1}: ${ok?'good':'flagged'}" style="width:10px;height:10px;border-radius:50%;background:${ok?'var(--grn)':'var(--amb)'}"></i>`).join('')}</span>`:''}</span></li>`).join('')}</ul>${det.feel&&e&&det.feel[e.id]?`<p class="sub" style="font-size:14px;padding:0 0 12px">You rated it ${esc(det.feel[e.id].toLowerCase())}.</p>`:''}</div>`}).join('')||'<p class="sub" style="margin-top:12px">No sets were finished in this session.</p>'}
+ ${Object.entries(by).map(([n,ss])=>{const e=d.ex.find(x=>x.n===n);return`<h3 class="sh">${esc(n)}</h3><div class="card" style="padding:4px 16px"><ul class="list">${ss.map(x=>`<li><span class="t" style="flex:1"><b>Set ${x.set}: ${x.reps} reps at ${fmtW(x.load)}</b><span>${MODE[x.mode]} · pull ${lVal(x.pull[0])} to ${fmtL(x.pull[1])}, limit ${fmtL(x.lim)} · ${mmss(x.dur)}${x.form&&x.form.length?` · ${x.form.filter(Boolean).length} of ${x.form.length} good`:''}</span>${x.form&&x.form.length?`<span class="row" style="gap:4px;margin-top:6px;flex-wrap:wrap" aria-label="Rep by rep form">${x.form.map((ok,r)=>`<i title="Rep ${r+1}: ${ok?'good':'flagged'}" style="width:10px;height:10px;border-radius:50%;background:${ok?'var(--grn)':'var(--amb)'}"></i>`).join('')}</span>`:''}</span></li>`).join('')}</ul>${det.feel&&e&&det.feel[e.id]?`<p class="sub" style="font-size:14px;padding:0 0 12px">You rated it ${esc(det.feel[e.id].toLowerCase())}.</p>`:''}</div>`}).join('')||'<p class="sub" style="margin-top:12px">No sets were finished in this session.</p>'}
  <h3 class="sh">Everything that happened</h3>
  <div class="card" style="padding:4px 16px"><ul class="list">${det.ev.map(x=>`<li style="align-items:flex-start"><span class="num sub" style="font-size:14px;min-width:42px">${mmss(x.t)}</span><span class="t" style="flex:1"><b style="font-weight:500;${x.k==='form'||x.k==='cue'||x.k==='stop'?'color:var(--amb)':''}">${esc(x.txt)}</b>${x.ex&&x.k!=='start'&&x.k!=='next'?`<span>${esc(x.ex)}</span>`:''}</span></li>`).join('')}</ul></div>
  ${det.form&&!det.sample?'<p class="fn">The form check video from this session is in Form > Videos.</p>':''}
@@ -671,7 +806,7 @@ function feelSheet(){
  const d=D(),e=cur();let pick=null;
  const draw=()=>{sheet(`<h2>${esc(e.n)} done</h2><p class="sub" style="margin-top:4px">How did that load feel?</p>
  <div class="feel" id="feel">${['Too easy','Just right','Too hard'].map(x=>`<button aria-pressed="${pick===x}">${x}</button>`).join('')}</div>
- <p class="sub" style="font-size:14px;margin-top:10px;min-height:40px">${pick==null?'':pick==='Too easy'?`Next time this goes up to ${Math.min(e.max,S.load+(S.load<15?1:2))} lb.`:pick==='Too hard'?`Next time this drops to ${Math.max(1,S.load-2)} lb.`:'Load stays the same next time.'}</p>
+ <p class="sub" style="font-size:14px;margin-top:10px;min-height:40px">${pick==null?'':pick==='Too easy'?`Next time this goes up to ${fmtW(Math.min(e.max,S.load+(S.load<15?1:2)))}.`:pick==='Too hard'?`Next time this drops to ${fmtW(Math.max(1,S.load-2))}.`:'Load stays the same next time.'}</p>
  <button class="btn pri ${pick?'':'off'}" id="fN" ${pick?'':'disabled'}>${S.e<d.ex.length-1?'Next exercise':'Finish session'}</button>`);
   $('feel').onclick=ev=>{const b=ev.target.closest('button');if(b){pick=b.textContent;draw()}};
   $('fN').onclick=()=>{S.feel[e.id]=pick;slog('feel',`Rated ${e.n.toLowerCase()} ${pick.toLowerCase()}`);$('scrim').hidden=true;if(S.e<d.ex.length-1){S.e++;loadEx();S.msg=1;$('rCue').textContent=`Up next: ${cur().n.toLowerCase()}. Set the anchor ${cur().anchor.toLowerCase()}, then press play.`}else painSheet(true)}};
@@ -691,13 +826,13 @@ function painSheet(done){
   <div class="nrs num" id="nrs" role="group" aria-label="Pain from 0 to 10">${Array.from({length:11},(_,i)=>`<button data-p="${i}" aria-pressed="${pick===i}" style="${pick===i?'background:'+painCol(i):''}">${i}</button>`).join('')}</div>
   <div class="row sp" style="margin-top:6px;font-size:13px;color:var(--ink2)"><span>No pain</span><span>Worst imaginable</span></div>
   ${a?`<div class="card resp">${ic(a[0],'color:'+a[1])}<div><h3>${a[2]}</h3><p class="sub" style="margin-top:4px">${a[3]}</p>${a[4]?`<button class="btn tint" id="act" style="margin-top:12px;min-height:44px;font-size:15px">${a[4]}</button>`:''}</div></div>`:''}
-  ${a&&ch.length&&pick<7?`<h3 style="margin:16px 4px 4px">Plan changes for next time</h3><ul class="list">${ch.map(c=>`<li><span class="t"><b>${c[0].n}</b></span><span class="num" style="color:${c[1]>c[0].load?'var(--grn)':'var(--amb)'};font-weight:600">${c[0].load} → ${c[1]} lb</span></li>`).join('')}</ul>`:''}
+  ${a&&ch.length&&pick<7?`<h3 style="margin:16px 4px 4px">Plan changes for next time</h3><ul class="list">${ch.map(c=>`<li><span class="t"><b>${c[0].n}</b></span><span class="num" style="color:${c[1]>c[0].load?'var(--grn)':'var(--amb)'};font-weight:600">${wVal(c[0].load)} → ${fmtW(c[1])}</span></li>`).join('')}</ul>`:''}
   <button class="btn pri ${a?'':'off'}" id="save" style="margin-top:16px" ${a?'':'disabled'}>Save session</button>`;
   $('nrs').onclick=ev=>{const b=ev.target.closest('button');if(b){pick=+b.dataset.p;draw();$('nrs').children[pick].focus({preventScroll:true})}};
   const ac=$('act');if(ac)ac.onclick=()=>{save(ch);location.hash='sharing';setTimeout(mailSheet,50)};
   $('save').onclick=()=>{if(pick!=null){save(ch);location.hash='progress'}}};
  const save=ch=>{if(pick<7)ch.forEach(c=>{if(c[1]!==c[0].load){S.updates[S.j].unshift({t:`${c[0].n} goes from ${c[0].load} to ${c[1]} lb.`,w:'Based on your last session.',k:c[0].id,from:c[0].load,to:c[1]});c[0].load=c[1]}});
-  const f=Object.values(S.feel);sbegin();slog('pain',`Pain after the session: ${pick} out of 10`);ch.forEach(c=>slog('plan',`Plan change: ${c[0].n} to ${c[1]} lb next time`));
+  const f=Object.values(S.feel);sbegin();slog('pain',`Pain after the session: ${pick} out of 10`);ch.forEach(c=>slog('plan',`Plan change: ${c[0].n} to ${fmtW(c[1])} next time`));
   const at=S.lg.at,det={at,dur:S.t,ev:S.lg.ev,sets:S.lg.sets,pain:pick,feel:{...S.feel},done,form:FS.on||S.lg.sets.some(x=>x.form)};
   S.hist[S.j].unshift(['Today',at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),D().ex[S.j==='knee'?0:2].load,pick,done?(f.includes('Too hard')?'Too hard':f.includes('Too easy')?'Too easy':'Just right'):'Stopped early',Math.max(1,Math.round(S.t/60))+' min',det]);S.lg=null;
   S.done[4]=1;S.t=0;S.e=0;S.feel={};loadEx();$('scrim').hidden=true};
@@ -710,7 +845,7 @@ function deviceSheet(){
   <li><span class="t"><b>Anchor</b><span>Floor plate, behind chair</span></span>${ic('chev','','chev')}</li>
   <li><span class="t"><b>Attachment</b><span>Ankle strap detected</span></span>${ic('check','color:var(--grn);width:18px;height:18px')}</li>
   <li><span class="t"><b>Calibrate cable</b><span>Do this when you move the unit</span></span>${ic('chev','','chev')}</li>
-  <li><span class="t"><b>Safety</b><span>Max load 60 lb, cable releases on Stop or fall</span></span></li>
+  <li><span class="t"><b>Safety</b><span>Max load ${fmtW(60)}, cable releases on Stop or fall</span></span></li>
   <li><span class="t"><b>Firmware</b><span class="num">0.4.2, up to date</span></span></li></ul></div>
  <button class="btn pri" data-x>Done</button><p class="fn">Sample device status.</p>`);
 }
@@ -775,7 +910,7 @@ I'm Sam, an AI physio guide, not a real physiotherapist.`;
 const FIXED=[
  ['cap',/^(help|help me|menu|options|commands|\?+)$|\b(what (can|do|could) (you|sam) (do|help( me)? with|help)|what (do|can) i ask|what (should|can) i ask you|how (can|do|could) you help|what are you (for|good for|able to do)|what is your (job|purpose|role)|what's your (job|purpose|role)|what do you know|what are your (features|abilities|skills)|what can you help)\b/i,()=>CAP_T,[['go','Start session','session'],['go','Open Plan','plan'],['demo','Watch a demo',''],['go','Send report to physio','sharing']]],
  ['who',/\b(your name|who are you|who're you|what are you|who is this|who's this|who am i (talking|speaking|chatting|texting) (to|with)|what do (they|people|i) call you|what should i call you|whats? your name|what's your name|who is sam|who's sam|introduce yourself|are you (a |an )?(real|human|person|people|bot|robot|ai|doctor|physio|physiotherapist|therapist|nurse))\b/i,()=>`I'm Sam, the AI physio guide in the PortaRehab app. I'm an AI running on your device, not a person or a licensed physiotherapist, so check anything worrying with your physio. Ask me about your exercises, the device, soreness or your progress.`],
- ['who',/\b(my name|who am i)\b/i,()=>`Your name in the app is Chris. I'm Sam, your AI physio guide.`],
+ ['who',/\b(my name|who am i)\b/i,()=>`Your name in the app is ${S.profile.name}. I'm Sam, your AI physio guide.`],
  ['med',/\b(ibuprofen|advil|motrin|tylenol|acetaminophen|paracetamol|naproxen|aleve|aspirin|painkillers?|pain killers?|pain meds?|medications?|medicines?|pills?|tablets?|doses?|dosage|opioids?|oxycodone|codeine|tramadol|antibiotics?|blood thinners?|supplements?|creatine|cbd)\b/i,()=>`I can't give advice on medication, supplements or doses. Please ask your pharmacist, doctor or surgeon, and follow the plan they gave you. I can help with your exercises, the device and how your sessions are going.`],
  ['dx',/\b(do i have|have i got|is it (torn|broken|fractured|infected|arthritis)|is my (graft|tendon|ligament|cuff|repair) (ok|okay|torn|damaged|failing)|did i (tear|break|damage|re-?tear|re-?injure|rupture)|tear(ed)? (it|my) again|torn again|re-?injur|diagnos|what('s| is) wrong with)\b/i,()=>`I can't diagnose injuries, so I can't tell you what's going on inside the joint. Write down what you felt, when it started and what makes it better or worse, and contact your physiotherapist or surgeon. If you felt a pop, the joint gave way, or there's sharp pain or new swelling, stop exercising for today.`],
  ['oos',/\b(weather|forecast|stocks?|crypto|bitcoin|recipes?|homework|math|essay|politics?|election|movies?|songs?|lyrics|football scores?|sports scores?|news|joke|write (me )?(a|an) (poem|story|email))\b/i,()=>`I'm only set up to help with your rehab: your exercises, the device, soreness and swelling, loads and modes, and how your recovery is going. What would you like to know about your program?`]];
@@ -794,15 +929,15 @@ const cues=e=>{const c=FX[e.id];if(!c)return[];return Object.values(c.v).flatMap
 const KB=[
  ['progress',/improv|better|progress|on track|doing well|how am i|how('s| is) my/i,d=>{const r=d.rom,p=d.pain;return`Yes. Your ${d.check.toLowerCase()} went from ${r[r.length-3]} to ${r[r.length-1]} degrees in the last 2 weeks, and your average pain fell from ${p[0]} to ${p[p.length-1]} out of 10 since week 1. You're ${d.goal-r[r.length-1]} degrees from this phase's goal of ${d.goal}.`},['progress']],
  ['rom',/bend|range|straight|stiff|degree|\brom\b|mobility|flexib/i,d=>`Your last ${d.check.toLowerCase()} check-in was ${d.rom[7]} degrees, ${d.goal-d.rom[7]} from this phase's goal of ${d.goal}. Gentle range work twice a day helps most. Log a new measurement in Progress each week so the plan can track it.`,['progress']],
- ['pain',/hurt|pain|sore|ache|aching|uncomfortable|discomfort/i,(d,e)=>`Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e.n.toLowerCase()} hurts, try dropping it from ${e.load} to ${Math.max(1,e.load-2)} lb${e.mode==='iso'?', and keep it in Isokinetic so the cable can\'t move too fast':' and switching to Isokinetic so the cable can\'t move too fast'}. Sharp, pinching or rising pain means stop and check with your physio.`,['demo','plan']],
+ ['pain',/hurt|pain|sore|ache|aching|uncomfortable|discomfort/i,(d,e)=>`Some soreness the day after is normal at week ${d.wk}, as long as it settles within 24 hours. During exercise, aim to keep pain at 3/10 or below. If ${e.n.toLowerCase()} hurts, try dropping it from ${wVal(e.load)} to ${fmtW(Math.max(1,e.load-2))}${e.mode==='iso'?', and keep it in Isokinetic so the cable can\'t move too fast':' and switching to Isokinetic so the cable can\'t move too fast'}. Sharp, pinching or rising pain means stop and check with your physio.`,['demo','plan']],
  ['swell',/swell|swollen|puff|inflam/i,d=>`A little swelling after training is common. Ice for 15 minutes with the ${d.name} raised above heart level, and skip resisted work today. If it's hot, red, or much bigger than yesterday, contact your physio or clinic today.`,[]],
  ['ice',/\bice\b|icing|heat|hot pack|cold pack/i,d=>`Use ice for 15 to 20 minutes after sessions while there's swelling, with a cloth between the ice and your skin. Heat before a session can ease stiffness, but never put heat on a hot or swollen ${d.name}.`,[]],
  ['setup',/strap|attach|anchor|set ?up|clip|cuff|put on|handle|plate|position/i,(d,e)=>`For ${e.n.toLowerCase()}, clip the unit ${e.anchor.toLowerCase()} and use the ${e.att.toLowerCase()}. ${e.steps[0]} Set the pull limit just past your comfortable end range so the motor stops the cable there, and watch the demo if you're unsure.`,['demo']],
  ['howto',/how (do|should) i (do|perform)|technique|form|mistake|wrong|properly|correct(ly)?|cue|tips?\b/i,(d,e)=>`For ${e.n.toLowerCase()}: ${e.steps.join(' ')} Key point: ${e.tip}${cues(e).length?` The form check watches for: ${cues(e).slice(0,3).map(c=>c.toLowerCase()).join(', ')}.`:''}`,['demo']],
  ['run',/\brun|jog|sport|soccer|football|basketball|jump|gym|swim|bike|cycl|return to|back to/i,d=>`${d.phases[3]} starts in phase 4, from week ${d.weeks[3].split('–')[0]}, and ${d.phases[4].toLowerCase()} after that. Until then the plan builds strength. Your physio or surgeon should clear you first, so share your progress report with them when you're close.`,['report']],
  ['breath',/breath|breathing|hold my breath/i,()=>`Breathe out as you pull against the cable and in as you return, and don't hold your breath. Moving slowly, about 3 seconds on the way back, makes this easier.`,['demo']],
- ['dose',/how many|sets|reps|repetitions|how long|how much (weight|load)/i,(d,e)=>`Your plan has ${e.n.toLowerCase()} at ${e.sets} sets of ${e.reps} reps at ${e.load} lb in ${MODE[e.mode]} mode. Rest about a minute between sets, and move slowly, about 3 seconds on the way back.`,['plan']],
- ['load',/heav|light|load|weight|\blb\b|easy|hard|level|increase|decrease|too much|progress(ion)? (the )?load/i,(d,e)=>`${e.n} is at ${e.load} lb now. Your plan raises a load when three sessions in a row feel "too easy" with pain at 2 or lower, usually by 1 to 2 lb. If something feels too hard, rate it that way after the set and it drops by 2 lb next time. You can also change any load yourself in Plan.`,['plan']],
+ ['dose',/how many|sets|reps|repetitions|how long|how much (weight|load)/i,(d,e)=>`Your plan has ${e.n.toLowerCase()} at ${e.sets} sets of ${e.reps} reps at ${fmtW(e.load)} in ${MODE[e.mode]} mode. Rest about a minute between sets, and move slowly, about 3 seconds on the way back.`,['plan']],
+ ['load',/heav|light|load|weight|\blb\b|easy|hard|level|increase|decrease|too much|progress(ion)? (the )?load/i,(d,e)=>{const stepTx=S.prefs.w==='kg'?'0.5 to 1 kg':'1 to 2 lb',dropTx=S.prefs.w==='kg'?'1 kg':'2 lb';return`${e.n} is at ${fmtW(e.load)} now. Your plan raises a load when three sessions in a row feel "too easy" with pain at 2 or lower, usually by ${stepTx}. If something feels too hard, rate it that way after the set and it drops by ${dropTx} next time. You can also change any load yourself in Plan.`},['plan']],
  ['mode',/mode|band|isokinetic|eccentric|steady/i,()=>`Steady works like a weight stack. Band builds as you pull further, which suits terminal knee extension. Isokinetic caps the speed, which is the safest choice when you're unsure. Eccentric is heavier on the way back, for controlled lowering, so save it for when the movement feels solid.`,['plan']],
  ['limit',/pull limit|limit|end range|how far/i,()=>`The pull limit is the cable length where the motor stops resisting and holds. Set it just past your comfortable end range, so the device stops you before you go too far. You can change it for each exercise in Plan.`,['plan']],
  ['stop',/\bstop\b|emergency|release|panic|safe(ty)?\b/i,()=>`Pressing Stop, or letting go suddenly, makes the motor release the cable straight away, so it can't pull on you. The unit also releases if it tips over. Use Stop any time something feels wrong, then rate your pain so the plan can adjust.`,['session']],
@@ -814,8 +949,8 @@ const KB=[
  ['sleep',/sleep|tired|fatigue|exhausted|energy/i,()=>`It's fine to train when you're a little tired, but go lighter: do the first exercise and see how it feels. If you're very fatigued or unwell, a rest day is the better choice. Good sleep helps recovery, so treat it as part of the plan.`,['session']],
  ['food',/\beat(ing)?\b|food|diet|protein|nutrition|drink|water|hydrat/i,()=>`Regular meals with some protein, plenty of water and enough sleep all support healing. For specific diet or supplement advice, ask your doctor or a dietitian.`,[]],
  ['motivation',/motivat|bored|skip|lazy|give up|can.?t be bothered|don.?t feel like/i,d=>`That's normal around week ${d.wk}. You've hit your weekly target 6 weeks in a row, and your load has tripled since you started. Try just the first exercise today; once you're clipped in, the rest usually follows.`,['session']],
- ['today',/today|session|what('s| is) (on|next)|plan for/i,d=>`${S.done[4]?'You\'ve already done today\'s session. Nice work.':`Today's ${d.name} strength session takes about ${d.len} minutes:`} ${d.ex.map(e=>`${e.n.toLowerCase()} ${e.sets} x ${e.reps} at ${e.load} lb`).join(', ')}.`,['session']],
- ['physio',/physio|therapist|surgeon|doctor|appointment|report|share/i,()=>`You can send your progress report to your physio from Sharing. It includes your session log, loads, range-of-motion check-ins and pain ratings, so they can suggest changes.`,['report']]];
+ ['today',/today|session|what('s| is) (on|next)|plan for/i,d=>`${S.done[4]?'You\'ve already done today\'s session. Nice work.':`Today's ${d.name} strength session takes about ${d.len} minutes:`} ${d.ex.map(e=>`${e.n.toLowerCase()} ${e.sets} x ${e.reps} at ${fmtW(e.load)}`).join(', ')}.`,['session']],
+ ['physio',/physio|therapist|surgeon|doctor|appointment|report|share/i,()=>`You can send your progress report to your physio from Settings > Sharing. It includes your session log, loads, range-of-motion check-ins and pain ratings, so they can suggest changes.`,['report']]];
 const kbFor=q=>{const d=D(),e=exIn(q)||d.ex[0],x=qx(q);return KB.filter(k=>k[1].test(x)).map(k=>({id:k[0],t:k[2](d,e,q),acts:k[3]}))};
 const actsFor=(q,ids)=>{const d=D(),e=exIn(q),a=new Set(ids);if(e)a.add('demo');const out=[];
  const L={demo:e?['demo',`Watch ${e.n.toLowerCase()}`,e.id]:['demo',`Watch ${d.ex[0].n.toLowerCase()}`,d.ex[0].id],plan:['go','Open Plan','plan'],session:['go',S.done[4]?'Do another session':'Start session','session'],progress:['go','See progress','progress'],report:['go','Send report to physio','sharing']};
@@ -828,13 +963,13 @@ const ctxText=()=>{const d=D(),h=S.hist[S.j].slice(0,3),r=d.rom,p=d.pain,ld=d.lo
 Today: ${S.done[4]?'today\'s session is done':'today\'s session is not done yet'}; ${sessWeek()} of ${S.target} sessions done this week; weekly target hit 6 weeks in a row.
 ${d.check} range of motion: ${r[r.length-1]} degrees at the latest check-in, up ${r[r.length-1]-r[r.length-3]} degrees in the last 2 weeks and up ${r[r.length-1]-r[0]} degrees since week 1. Phase goal ${d.goal} degrees, so ${d.goal-r[r.length-1]} degrees to go.
 Pain: weekly average ${p[p.length-1]}/10 now, down from ${p[p.length-2]}/10 last week and ${p[0]}/10 in week 1.
-Strength: main exercise load up from ${ld[f]} lb in week ${f+1} to ${ld[ld.length-1]} lb now.
-Current plan: ${d.ex.map(e=>`${e.n} ${e.sets}x${e.reps} at ${e.load} lb, ${MODE[e.mode]} mode, anchor ${e.anchor.toLowerCase()}, ${e.att.toLowerCase()}`).join('; ')}.
+Strength: main exercise load up from ${fmtW(ld[f])} in week ${f+1} to ${fmtW(ld[ld.length-1])} now.
+Current plan: ${d.ex.map(e=>`${e.n} ${e.sets}x${e.reps} at ${fmtW(e.load)}, ${MODE[e.mode]} mode, anchor ${e.anchor.toLowerCase()}, ${e.att.toLowerCase()}`).join('; ')}.
 Last 3 sessions: ${h.map(x=>`${x[0]}: pain ${x[3]}/10, felt ${x[4].toLowerCase()}, ${x[5]}`).join('; ')}.${fr.length?`\nForm check today: ${fr.join('; ')}.`:''}
-Device: portable motor-driven cable rehab unit, load in lb. Modes: Steady (constant load), Band (load rises the further you pull), Isokinetic (speed-capped, safest when unsure), Eccentric (heavier on the return). A pull limit stops the motor at a set cable length; the Stop button releases the cable.`};
-const SYS=`You are Sam, the AI physiotherapy guide in the PortaRehab app, which pairs with a portable motor-driven cable rehab unit. Your name is Sam. The patient is Chris; when they say "you", they mean you, Sam. You are an AI, not a licensed physiotherapist, and you never diagnose, never advise on medication, and never contradict the patient's physio or surgeon.
+Device: portable motor-driven cable rehab unit, load in ${wU()}. Modes: Steady (constant load), Band (load rises the further you pull), Isokinetic (speed-capped, safest when unsure), Eccentric (heavier on the return). A pull limit stops the motor at a set cable length; the Stop button releases the cable.`};
+const sysP=()=>`You are Sam, the AI physiotherapy guide in the PortaRehab app, which pairs with a portable motor-driven cable rehab unit. Your name is Sam. The patient is ${S.profile.name}; when they say "you", they mean you, Sam. You are an AI, not a licensed physiotherapist, and you never diagnose, never advise on medication, and never contradict the patient's physio or surgeon.
 How to answer: use the patient summary and the clinic notes below. The notes are vetted by the clinic, so prefer them over your own knowledge. The numbers in the summary are computed by the app and are correct: quote them exactly, never invent or recalculate numbers.
-Style: plain text, no markdown or lists; 2 to 4 short sentences, at most 80 words; warm, calm and practical; specific to their plan, exercise and device. Suggest one concrete next step in the app when useful (change a load in Plan, use Isokinetic mode, set the pull limit, watch the demo, send a report). Never tell them to ignore pain or push through it, and never change a load by more than 2 lb at a time.
+Style: plain text, no markdown or lists; 2 to 4 short sentences, at most 80 words; warm, calm and practical; specific to their plan, exercise and device. Suggest one concrete next step in the app when useful (change a load in Plan, use Isokinetic mode, set the pull limit, watch the demo, send a report). Never tell them to ignore pain or push through it, and never change a load by more than ${S.prefs.w==='kg'?'1 kg':'2 lb'} at a time.
 Safety: if they mention sharp or worsening pain, pain above 6/10, swelling with heat or redness, calf pain, fever, numbness, a pop or the joint giving way, tell them to stop and contact their physiotherapist, surgeon or clinic, or call 911 for chest pain or trouble breathing. If you don't know, say so and suggest asking their physio. If the question isn't about rehab, gently steer back.`;
 /* Two short example exchanges show the model the length and tone wanted */
 const SHOTS=[{role:'user',content:'Can I do my exercises after a long shift at work?'},{role:'assistant',content:'Yes, as long as you feel okay. Start with a 5-minute warm-up and make the first set a little lighter. If your knee is sore or you\'re exhausted, a rest day is fine, and you can pick up tomorrow.'},
@@ -849,7 +984,6 @@ async function gmCached(){const d=await opfs();if(!d)return null;
  try{const ok=(await (await (await d.getFileHandle(GM.file+'.ok')).getFile()).text()).trim(),f=await (await d.getFileHandle(GM.file)).getFile();return f.size&&String(f.size)===ok?f:null}catch(e){return null}}
 /* Crash guard: a flag is set while the model starts. If the browser kills the page (out of memory), the flag is
    still there on the next visit, so the app never starts the model on its own again on this device. */
-const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 addEventListener('pagehide',()=>LS.set('samGemStarting',null));
 const lowMem=()=>isIOS||(GM.m===MODELS.e2b?(isPhone||(navigator.deviceMemory&&navigator.deviceMemory<8)):(navigator.deviceMemory&&navigator.deviceMemory<4));
 async function gmInit(force){
@@ -936,12 +1070,12 @@ const clean=t=>t.replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').rep
 /* Gemma 3 1B (phones) mixes up numbers when it reasons over the summary, so on that model the app answers known
    topics with its own clinic notes, and the model only takes open questions, with short facts, greedy decoding
    and a check that every number it writes is one the app gave it. */
-const SYS_S=`You are Sam, a friendly AI physiotherapy guide in the PortaRehab app. Your name is Sam. The patient is named Chris. When the patient says "you", they mean you, Sam. Speak to the patient as "you", and never call the patient Sam. You are not a physiotherapist and never diagnose. Answer in 2 or 3 short sentences of plain text. Use only the facts below, copy numbers exactly, and don't add rules or conditions that aren't written there. Never tell the patient to push through pain. If you're unsure, suggest asking their physio.`;
+const sysS=()=>`You are Sam, a friendly AI physiotherapy guide in the PortaRehab app. Your name is Sam. The patient is named ${S.profile.name}. When the patient says "you", they mean you, Sam. Speak to the patient as "you", and never call the patient Sam. You are not a physiotherapist and never diagnose. Answer in 2 or 3 short sentences of plain text. Use only the facts below, copy numbers exactly, and don't add rules or conditions that aren't written there. Never tell the patient to push through pain. If you're unsure, suggest asking their physio.`;
 const factsS=()=>{const d=D(),r=d.rom,p=d.pain;return`Facts about you (the patient):
 - You are in week ${d.wk} after ${d.progL}, in the ${d.phases[d.phase]} phase. ${d.phases[d.phase+1]} starts around week ${d.weeks[d.phase+1].split('–')[0]}, once your physio or surgeon clears you.
 - Your ${d.check.toLowerCase()} is ${r[r.length-1]} degrees now, up from ${r[r.length-3]} degrees 2 weeks ago. Your phase goal is ${d.goal} degrees.
 - Your average pain is ${p[p.length-1]} out of 10 this week, down from ${p[0]} in week 1.
-- Your exercises: ${d.ex.map(e=>`${e.n.toLowerCase()} at ${e.load} lb`).join(', ')}.
+- Your exercises: ${d.ex.map(e=>`${e.n.toLowerCase()} at ${fmtW(e.load)}`).join(', ')}.
 - You have done ${sessWeek()} of ${S.target} sessions this week.
 - The device has a Stop button that releases the cable.`};
 const numsOK=(out,src)=>{const ok=new Set(src.match(/\d+(?:\.\d+)?/g)||[]);return(out.match(/\d+(?:\.\d+)?/g)||[]).every(n=>ok.has(n))};
@@ -966,7 +1100,7 @@ async function ask(q){
  const bad=o=>!clean(o)||/your name is sam|you are sam\b|you're sam\b/i.test(o);
  let out='';
  if(small){
-  const sys=`${SYS_S}\n\n${factsS()}`;
+  const sys=`${sysS()}\n\n${factsS()}`;
   LS.set('samGemStarting',String(Date.now()));
   try{
    const tc=GM.conv&&typeof GM.conv.getTokenCount==='function'?await GM.conv.getTokenCount():0;
@@ -977,7 +1111,7 @@ async function ask(q){
   catch(e){console.error('Gemma',e);await gmDropConv();await gmMaybeLost(e);done(offline(q))}
   finally{LS.set('samGemStarting',null)}
   return}
- const sys=`${SYS}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n.t).join('\n')}`:''}`;
+ const sys=`${sysP()}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n.t).join('\n')}`:''}`;
  let conv;
  LS.set('samGemStarting',String(Date.now()));
  try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...SHOTS,...hist]},sessionConfig:{maxOutputTokens:300}});
@@ -1475,11 +1609,11 @@ function videoSheet(v){
 function physioVideoSheet(v){
  stopVP();
  const bad=v.log.filter(c=>!c.ok&&!/^Rep \d+:/.test(c.txt)).length;
- sheet(`<h2>Send to physiotherapist</h2><div class="mail" style="margin-top:12px"><div class="row"><span>To</span><span>${esc(S.share.to)}</span></div><div class="row"><span>Subject</span><span>Chris: form video, ${esc(v.title.toLowerCase())}</span></div><div class="row" style="align-items:flex-start"><span>Attached</span><span>${ic('cam','width:18px;height:18px;display:inline;vertical-align:-3px')} Video, ${mmss(v.dur)}, with ${v.log.length} marked moments${bad?` (${bad} form cues)`:''}</span></div></div>
+ sheet(`<h2>Send to physiotherapist</h2><div class="mail" style="margin-top:12px"><div class="row"><span>To</span><span>${esc(S.share.to)}</span></div><div class="row"><span>Subject</span><span>${esc(S.profile.name)}: form video, ${esc(v.title.toLowerCase())}</span></div><div class="row" style="align-items:flex-start"><span>Attached</span><span>${ic('cam','width:18px;height:18px;display:inline;vertical-align:-3px')} Video, ${mmss(v.dur)}, with ${v.log.length} marked moments${bad?` (${bad} form cues)`:''}</span></div></div>
  <label class="field">Note<input id="pvN" value="Could you check my form on this one?" autocomplete="off"></label>
  <p class="sub" style="font-size:14px;margin-top:10px">Your physio gets a private link that expires in 30 days. The timestamps and cues are included.</p>
  <button class="btn pri" id="pvS" style="margin-top:16px">Send</button><button class="btn" id="pvC" style="margin-top:6px;color:var(--pri)">Cancel</button>`);
- $('pvS').onclick=()=>{S.share.sent.unshift(['Today','Form video: '+v.title]);v.keep=true;vput(v);closeSheet();sharing();form();videoSheet(v);setTimeout(()=>{const m=$('vpMsg');if(m)m.textContent='Added to Sharing and kept, so it won’t auto-delete. Nothing is sent from this concept.'},0)};
+ $('pvS').onclick=()=>{S.share.sent.unshift(['Today','Form video: '+v.title]);v.keep=true;vput(v);closeSheet();settings();form();videoSheet(v);setTimeout(()=>{const m=$('vpMsg');if(m)m.textContent='Added to Settings > Sharing and kept, so it won’t auto-delete. Nothing is sent from this concept.'},0)};
  $('pvC').onclick=()=>videoSheet(v)}
 
 /* ---------- Session: form check toggle ---------- */
@@ -1509,18 +1643,21 @@ function fcSheet(){const e=cur(),was=S.run;if(was)pause();
  $('fcV').onchange=ev=>{FS.voice=ev.target.checked};$('fcR').onchange=ev=>{FS.rec=ev.target.checked};$('fcGo').onclick=()=>{FS.on=true;fsStart();closeSheet()}}
 
 /* ---------- Routing ---------- */
-function render(){today();plan();progress();sharing();form();if(!$('coach').hidden||!$('coach').innerHTML)coach()}
+function render(){today();plan();progress();settings();form();if(!$('coach').hidden||!$('coach').innerHTML)coach()}
 function route(){
- const h=location.hash.slice(1),v=['today','plan','form','progress','coach','sharing','session'].includes(h)?h:'today';
+ const h=location.hash.slice(1),v=h==='sharing'?'settings':['today','plan','form','progress','coach','settings','session'].includes(h)?h:'today';
  if(v==='session'){if($('run').hidden){$('run').hidden=false;fsSync();syncRun();$('rPlay').focus({preventScroll:true})}return}
  if(!$('run').hidden){pause();$('run').hidden=true;if(FS.run)fsEnd()}if(!$('prac').hidden&&v!=='form'){pracStop();$('prac').hidden=true}
  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
  for(const a of $('tabs').children){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  if(v==='coach'&&!GM.started){GM.started=true;gmInit()}
- render();$('main').scrollTop=v==='coach'?1e6:0;if(v==='progress')requestAnimationFrame(drawChart);
+ render();
+ if(h==='sharing')requestAnimationFrame(()=>$('sec-sharing')?.scrollIntoView({block:'start'}));
+ else $('main').scrollTop=v==='coach'?1e6:0;
+ if(v==='progress')requestAnimationFrame(drawChart);
 }
 addEventListener('hashchange',route);
-loadEx();route();vdbInit();
+loadPrefs();applyPrefs();loadEx();route();vdbInit();
 }
 </script>
 </body>
