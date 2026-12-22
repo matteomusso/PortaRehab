@@ -1,0 +1,125 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'index.html'
+      - 'mp/**'
+      - '.github/workflows/ios-ipa.yml'
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install xcodegen
+        run: brew install xcodegen
+
+      - name: Create iOS Swift wrapper project
+        run: |
+          mkdir -p ios-app/PortaRehab/Web
+          cp index.html ios-app/PortaRehab/Web/
+          cp -r mp ios-app/PortaRehab/Web/
+
+          cat << 'EOF' > ios-app/PortaRehab/AppDelegate.swift
+          import UIKit
+          import WebKit
+
+          @main
+          class AppDelegate: UIResponder, UIApplicationDelegate {
+              var window: UIWindow?
+              func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+                  window = UIWindow(frame: UIScreen.main.bounds)
+                  window?.rootViewController = ViewController()
+                  window?.makeKeyAndVisible()
+                  return true
+              }
+          }
+
+          class ViewController: UIViewController, WKUIDelegate {
+              var webView: WKWebView!
+              override func viewDidLoad() {
+                  super.viewDidLoad()
+                  let config = WKWebViewConfiguration()
+                  config.allowsInlineMediaPlayback = true
+                  config.mediaTypesRequiringUserActionForPlayback = []
+                  webView = WKWebView(frame: view.bounds, configuration: config)
+                  webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                  webView.uiDelegate = self
+                  view.addSubview(webView)
+                  if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
+                      webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+                  }
+              }
+              func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
+                  decisionHandler(.grant)
+              }
+          }
+          EOF
+
+          cat << 'EOF' > ios-app/PortaRehab/Info.plist
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>CFBundleExecutable</key>
+              <string>PortaRehab</string>
+              <key>CFBundleIdentifier</key>
+              <string>com.portarehab.app</string>
+              <key>CFBundleName</key>
+              <string>PortaRehab</string>
+              <key>CFBundleShortVersionString</key>
+              <string>4.03</string>
+              <key>CFBundleVersion</key>
+              <string>403</string>
+              <key>NSCameraUsageDescription</key>
+              <string>PortaRehab uses the camera for on-device exercise form checking.</string>
+              <key>UILaunchScreen</key>
+              <dict/>
+          </dict>
+          </plist>
+          EOF
+
+          cat << 'EOF' > ios-app/project.yml
+          name: PortaRehab
+          options:
+            bundleIdPrefix: com.portarehab
+          targets:
+            PortaRehab:
+              type: application
+              platform: iOS
+              deploymentTarget: "16.0"
+              sources:
+                - path: PortaRehab
+                  excludes:
+                    - "Web/**"
+              resources:
+                - path: PortaRehab/Web
+                  type: folder
+              settings:
+                base:
+                  INFOPLIST_FILE: PortaRehab/Info.plist
+                  CODE_SIGNING_ALLOWED: "NO"
+                  CODE_SIGNING_REQUIRED: "NO"
+                  CODE_SIGN_IDENTITY: ""
+          EOF
+
+          cd ios-app && xcodegen generate
+
+      - name: Build unsigned IPA
+        run: |
+          cd ios-app
+          xcodebuild -project PortaRehab.xcodeproj -scheme PortaRehab -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/PortaRehab.app Payload/
+          zip -r ../PortaRehab.ipa Payload
+
+      - name: Upload PortaRehab.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: PortaRehab-iOS-IPA
+          path: PortaRehab.ipa
