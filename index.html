@@ -1231,6 +1231,7 @@ addEventListener('pagehide',()=>LS.set('samGemStarting',null));
 const lowMem=()=>isIOS||(GM.m===MODELS.e2b?(isPhone||(navigator.deviceMemory&&navigator.deviceMemory<8)):(navigator.deviceMemory&&navigator.deviceMemory<4));
 async function gmInit(){
  const g=++GM.gen;GM.started=true;
+ if(isPhone){GM.st='nogpu';gmUI();return}
  if(LS.get('samGemStarting')){LS.set('samGemStarting',null);LS.set('samGemOK',null);LS.set('samGemCrashed','1')}
  try{if(!navigator.gpu||!(await navigator.gpu.requestAdapter()))throw 0}catch(e){if(g===GM.gen){GM.st='nogpu';gmUI()}return}
  if(g!==GM.gen)return;
