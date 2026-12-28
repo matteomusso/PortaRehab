@@ -1,7 +1,6 @@
 import numpy as np,glob,os
 from scipy.signal import butter,filtfilt
 ROOT=os.environ.get('KNEEPAD','data/KneE-PAD/dataset')
-LEG={1:'left',2:'left',3:'left',4:'right',5:'right',6:'left',7:'right',8:'right',9:'right',10:'right',11:'right',12:'right',13:'right',14:'right',15:'right',16:'left',17:'left',18:'left',19:'right',20:'left',21:'right',22:'right',23:'right',24:'left',25:'right',26:'right',27:'left',28:'right',29:'right',30:'left',31:'right'}
 FS=148.148
 b,a=butter(2,3/(FS/2))
 def tilt(acc):

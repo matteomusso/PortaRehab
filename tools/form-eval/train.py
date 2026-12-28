@@ -1,4 +1,4 @@
-import json,numpy as np,collections,sys
+import json,numpy as np,collections
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 IGN={'fast','hold','over'}
@@ -18,7 +18,7 @@ FEATS={'sq side':['peak','trunkMax','trunkDev','heelDev','thighDev','dur'],'st s
 def XY(rows,feats):
     X=np.array([[ (r['x'].get(f,0) if r['x'] else 0) - (r['x']['p0'] if f=='peak' else 0) for f in feats] for r in rows],float)
     return np.nan_to_num(X),np.array([r['inc'] for r in rows]),np.array([r['subj'] for r in rows]),np.array([r['rule'] for r in rows])
-def evaluate(D,out=None):
+def evaluate(D):
     res={};models={}
     for (ex,view),rows in sorted(D.items()):
         key=f'{ex} {view}';feats=FEATS[key];X,y,s,rule=XY(rows,feats)

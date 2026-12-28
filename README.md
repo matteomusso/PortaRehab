@@ -26,7 +26,8 @@ The rules the form check uses for each exercise, with sources, are in [docs/form
 
 ## Versions
 
-- **4.03 (current):** UI and quality-of-life improvements (responsive desktop layout, redesigned active Session screen, multi-plan weekly schedule, add/remove exercises, multi-unit pairing) and Ask Sam improvements. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.03)
+- **4.04 (current):** codebase cleanup and reliability fixes across sessions, plans, form check, Ask Sam, and eval scripts. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.04)
+- **4.03:** UI and quality-of-life improvements (responsive desktop layout, redesigned active Session screen, multi-plan weekly schedule, add/remove exercises, multi-unit pairing) and Ask Sam improvements. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.03)
 - **4.02:** Settings tab with Account (Profile, Account, Notifications), Preferences (Units, Language, Theme), and Sharing. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.02)
 - **4.01:** steadier form check camera and spoken cues, cleaner app code, and more reliable on-device Ask Sam on phones. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.01)
 - **4.00:** Ask Sam runs Gemma 3 1B on Android phones and Gemma 4 E2B on laptops and desktops, with a crash guard; the form check is tuned on rehab motion datasets. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.00)

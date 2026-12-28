@@ -1,4 +1,4 @@
-import numpy as np,json
+import numpy as np,json,zlib
 from kneepad import trial,trials
 from synth import to_mp,load,camera,noisy,nz,UP
 V=load("Movements",5,1);MM,fwd,across=to_mp(V);M0=MM[np.argmin(MM[:,23,1])]   # seated frame of UI-PRMD sit-to-stand
@@ -13,9 +13,10 @@ def pose(shank,thigh,o):
         for j in (27,29,31):
             v=M0[j+o]-kn;v=rot(v,ax,th);v=rot(v,ax,shank[t]*sgn);M[t,j+o]=nk+v
     return M
-out=[];blob=[]
+out=[];blob=[];off=0
 def add(meta,o,drop):
-    a=o.astype(np.float32);a[drop]=np.nan;meta['off']=sum(b.size for b in blob);meta['T']=len(a);blob.append(a.reshape(-1));out.append(meta)
+    global off
+    a=o.astype(np.float32);a[drop]=np.nan;meta['off']=off;meta['T']=len(a);off+=a.size;blob.append(a.reshape(-1));out.append(meta)
 # shank rotation is measured from the seated start (knee ~90 deg bent); the template's knee bend
 def kb(M,o):
     u=M[:,23+o]-M[:,25+o];w=M[:,27+o]-M[:,25+o];return 180-np.degrees(np.arccos((u*w).sum(-1)/np.linalg.norm(u,axis=-1)/np.linalg.norm(w,axis=-1)))
@@ -33,7 +34,7 @@ for (s,a),ts in by.items():
                 pad=30;sh+= [x[0][0]]*pad+list(x[0])+[x[0][-1]]*pad;th+=[x[1][0]]*pad+list(x[1])+[x[1][-1]]*pad
             sh=np.array(sh);th=np.array(th);M=pose(sh,th,o)
             for lev in (1.0,1.7):
-                rng=np.random.default_rng(hash((s,a,kind,gi,lev))%2**32)
+                rng=np.random.default_rng(zlib.crc32(repr((s,a,kind,gi,lev)).encode()))
                 UV,dep,H,near=camera(M,fwd,across,'side',rng,near='R')
                 no,drop=noisy(UV,dep,H,'side',rng,near,level=lev);drop[:30]=False
                 add(dict(ex='kx',view='side',mv=a,subj=s,inc=a!=3,err={3:'',4:'short',5:'thigh'}[a],kind=kind,ep=gi,lev=lev,near=near,nreps=len(g)),no,drop)

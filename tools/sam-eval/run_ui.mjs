@@ -1,9 +1,11 @@
 // Runs every question in questions.json through Ask Sam in a real browser page and scores the answers.
 // Usage: node run_ui.mjs <url> [out.json]   (the page answers with its built-in path unless a model is loaded)
 import {createRequire} from 'module';import fs from 'fs';
-const require=createRequire('/opt/node22/lib/node_modules/');const {chromium}=require('playwright');
+const loadPW=()=>{for(const p of[import.meta.url,'/opt/node22/lib/node_modules/']){try{return createRequire(p)('playwright')}catch(e){}}throw new Error('playwright not found: npm i playwright')};
+const {chromium}=loadPW();
 const [url,out]=process.argv.slice(2);const Q=JSON.parse(fs.readFileSync(new URL('./questions.json',import.meta.url)));
-const b=await chromium.launch({executablePath:'/usr/bin/google-chrome'});const p=await b.newPage();
+const exe=process.env.CHROME_PATH||(fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':undefined);
+const b=await chromium.launch(exe?{executablePath:exe}:{});const p=await b.newPage();
 await p.goto(url);await p.waitForTimeout(1200);
 const res=[];
 for(const t of Q){

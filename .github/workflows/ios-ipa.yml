@@ -73,9 +73,9 @@ jobs:
               <key>CFBundleName</key>
               <string>PortaRehab</string>
               <key>CFBundleShortVersionString</key>
-              <string>4.03</string>
+              <string>4.04</string>
               <key>CFBundleVersion</key>
-              <string>403</string>
+              <string>404</string>
               <key>NSCameraUsageDescription</key>
               <string>PortaRehab uses the camera for on-device exercise form checking.</string>
               <key>UILaunchScreen</key>

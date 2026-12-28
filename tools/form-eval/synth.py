@@ -1,9 +1,9 @@
-from vicon import to_mp,load
 """Turn UI-PRMD Kinect skeletons into MediaPipe-style 2D landmark streams seen by a phone camera,
 with noise, visibility and failure modes modelled on real MediaPipe output."""
 import numpy as np
+from vicon import to_mp,load
 UP=np.array([0,1.,0])
-def nz(v):return v/np.linalg.norm(v,axis=-1,keepdims=True)
+def nz(v):return v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 def retarget_rotation(M,fwd,across):
     """UI-PRMD m09 is shoulder rotation with the arm out at 90 deg. Rebuild it as rotation with the
     elbow at the side (the app's exercise), keeping the measured forearm rotation angle over time."""
@@ -75,7 +75,7 @@ def noisy(UV,depth,Hpx,view,rng,near,kind='',level=1.0):
     vis=np.where(far,rng.uniform(.75,.95),rng.uniform(.93,.99))[None,:]+ar1(rng,(T,33),.8)*np.where(far,.24,.04)
     vis=np.clip(vis,0,1)
     out[:,:,:2]=uv;out[:,:,2]=vis
-    dz=(depth-depth[:,[23,24]].mean(1,keepdims=True))/ (Hpx/1.0) * Hpx/480
+    dz=(depth-depth[:,[23,24]].mean(1,keepdims=True))/480
     out[:,:,3]=dz+rng.normal(size=dz.shape)*.03
     drop=rng.random(T)<.015
     return out,drop

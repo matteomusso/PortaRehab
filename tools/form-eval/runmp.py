@@ -1,4 +1,4 @@
-import sys,cv2,numpy as np,mediapipe as mp,json
+import sys,cv2,mediapipe as mp,json
 from mediapipe.tasks.python import vision, BaseOptions
 vid,model,mode,out=sys.argv[1:5]
 opt=vision.PoseLandmarkerOptions(base_options=BaseOptions(model_asset_path=f'models/pose_{model}.task'),running_mode=vision.RunningMode.VIDEO,num_poses=1,min_pose_detection_confidence=.5,min_tracking_confidence=.5)

@@ -1,11 +1,12 @@
-import numpy as np,json,sys
+import numpy as np,json,zlib
 from synth import to_mp,load,retarget_rotation,camera,noisy
 # app exercise <- UI-PRMD movement
 CFG=[('sq','side',1),('sq','front',1),('sc','front',10),('er','front',9),('ir','front',9),('rx','side',8),('st','side',5)]
-out=[];blob=[]
+out=[];blob=[];off=0
 def add(meta,o,drop):
+    global off
     a=o.astype(np.float32);a[drop]=np.nan
-    meta['off']=sum(b.size for b in blob);meta['T']=len(a);blob.append(a.reshape(-1));out.append(meta)
+    meta['off']=off;meta['T']=len(a);off+=a.size;blob.append(a.reshape(-1));out.append(meta)
 for ex,view,mv in CFG:
     for subj in range(1,11):
         for inc in (False,True):
@@ -20,7 +21,7 @@ for ex,view,mv in CFG:
                     pad=45 if kind=='full' else 25
                     M=np.concatenate([np.repeat(M[:1],pad,0),M,np.repeat(M[-1:],pad,0)])
                     for lev in (1.0,1.7):
-                        seed=hash((ex,view,subj,inc,kind,ep,lev))%2**32
+                        seed=zlib.crc32(repr((ex,view,subj,inc,kind,ep,lev)).encode())
                         rng=np.random.default_rng(seed)
                         nr=None
                         if ex=='rx':nr='L' if np.ptp(M[:,15,0])+np.ptp(M[:,15,2])>np.ptp(M[:,16,0])+np.ptp(M[:,16,2]) else 'R'

@@ -22,7 +22,7 @@ def build(X):
 def reps(y,prom):
     p,_=find_peaks(y,prominence=prom,distance=25);return len(p)
 EX={6:[('sq','side'),('sq','front')],8:[('kx','side')],2:[('sc','front')]}
-blob=[];meta=[]
+blob=[];meta=[];off=0
 for s in range(1,9):
     for e,targets in EX.items():
         try:fr,X=load(s,e)
@@ -46,6 +46,6 @@ for s in range(1,9):
                 UV,dep,H,near=camera(P,F,A,view,rng,near=near if view=='side' else None)
                 o,drop=noisy(UV,dep,H,view,rng,near,level=lev);drop[:30]=False
                 o=o.astype(np.float32);o[drop]=np.nan
-                meta.append(dict(ex=ex,view=view,subj=s,src_ex=e,inc=False,kind='full',lev=lev,nreps=n,off=sum(b.size for b in blob),T=len(o)));blob.append(o.reshape(-1))
+                meta.append(dict(ex=ex,view=view,subj=s,src_ex=e,inc=False,kind='full',lev=lev,nreps=n,off=off,T=len(o)));off+=o.size;blob.append(o.reshape(-1))
 np.concatenate(blob).tofile('streams_clem.bin');json.dump(meta,open('streams_clem.json','w'))
 print(len(meta),'streams');print([ (m['subj'],m['src_ex'],m['nreps']) for m in meta if m['lev']==1.0 and m['view']!='front' or (m['src_ex']==2 and m['lev']==1.0)])

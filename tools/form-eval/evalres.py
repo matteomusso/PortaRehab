@@ -8,7 +8,6 @@ def table(res):
     if r is None or (subj and m['subj'] not in subj):continue
     rows[(m['ex'],m['view'],m['kind'],m['lev'])].append((m,r))
   out={}
-  for (ex,view,kind,lev) in sorted({(k[0],k[1],k[3]) + ('',) for k in rows},key=str):pass
   keys=sorted({(k[0],k[1],k[3]) for k in rows})
   for ex,view,lev in keys:
     F=rows.get((ex,view,'full',lev),[]);S=rows.get((ex,view,'seg',lev),[])

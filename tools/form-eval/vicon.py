@@ -3,8 +3,9 @@ ROOT=os.environ.get('UIPRMD','data/UI-PRMD')
 # Plug-in Gait marker order (39)
 N='LFHD RFHD LBHD RBHD C7 T10 CLAV STRN RBAK LSHO LUPA LELB LFRM LWRA LWRB LFIN RSHO RUPA RELB RFRM RWRA RWRB RFIN LASI RASI LPSI RPSI LTHI LKNE LTIB LANK LHEE LTOE RTHI RKNE RTIB RANK RHEE RTOE'.split()
 I={n:i for i,n in enumerate(N)}
-def rd(f):return np.array(open(f).read().replace(',',' ').split(),float)
-def nz(v):return v/np.linalg.norm(v,axis=-1,keepdims=True)
+def rd(f):
+    with open(f) as fh:return np.array(fh.read().replace(',',' ').split(),float)
+def nz(v):return v/np.maximum(np.linalg.norm(v,axis=-1,keepdims=True),1e-9)
 UP=np.array([0,1.,0])
 def load(folder,mv,subj,ep=None,inc=False):
     s=f'm{mv:02d}_s{subj:02d}'+(f'_e{ep:02d}' if ep else '')
