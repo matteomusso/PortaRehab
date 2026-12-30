@@ -53,6 +53,8 @@ jobs:
                   view.addSubview(webView)
                   if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
                       webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+                  } else {
+                      webView.loadHTMLString("<h2 style='font-family:-apple-system;padding:40px'>Web/index.html missing from app bundle.</h2>", baseURL: nil)
                   }
               }
               func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
@@ -97,12 +99,13 @@ jobs:
                 - path: PortaRehab
                   excludes:
                     - "Web/**"
-              resources:
                 - path: PortaRehab/Web
                   type: folder
+                  buildPhase: resources
               settings:
                 base:
                   INFOPLIST_FILE: PortaRehab/Info.plist
+                  PRODUCT_BUNDLE_IDENTIFIER: com.portarehab.app
                   CODE_SIGNING_ALLOWED: "NO"
                   CODE_SIGNING_REQUIRED: "NO"
                   CODE_SIGN_IDENTITY: ""
@@ -114,6 +117,8 @@ jobs:
         run: |
           cd ios-app
           xcodebuild -project PortaRehab.xcodeproj -scheme PortaRehab -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          test -f build/Build/Products/Release-iphoneos/PortaRehab.app/Web/index.html
+          test -f build/Build/Products/Release-iphoneos/PortaRehab.app/Web/mp/pose_landmarker_full.task
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/PortaRehab.app Payload/
           zip -r ../PortaRehab.ipa Payload
