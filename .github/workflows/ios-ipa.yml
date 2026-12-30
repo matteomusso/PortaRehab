@@ -21,9 +21,41 @@ jobs:
 
       - name: Create iOS Swift wrapper project
         run: |
-          mkdir -p ios-app/PortaRehab/Web
+          mkdir -p ios-app/PortaRehab/Web ios-app/PortaRehab/Assets.xcassets/AppIcon.appiconset
           cp index.html ios-app/PortaRehab/Web/
           cp -r mp ios-app/PortaRehab/Web/
+
+          cat << 'EOF' > ios-app/PortaRehab/Assets.xcassets/Contents.json
+          { "info": { "author": "xcode", "version": 1 } }
+          EOF
+
+          cat << 'EOF' > ios-app/PortaRehab/Assets.xcassets/AppIcon.appiconset/Contents.json
+          {
+            "images": [
+              { "filename": "AppIcon.png", "idiom": "universal", "platform": "ios", "size": "1024x1024" }
+            ],
+            "info": { "author": "xcode", "version": 1 }
+          }
+          EOF
+
+          swift - << 'SWIFT'
+          import AppKit
+          let s = 1024
+          let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: s, pixelsHigh: s, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+          NSGraphicsContext.saveGraphicsState()
+          NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+          NSColor(red: 178.0/255.0, green: 50.0/255.0, blue: 62.0/255.0, alpha: 1).setFill()
+          NSBezierPath(rect: NSRect(x: 0, y: 0, width: s, height: s)).fill()
+          let attrs: [NSAttributedString.Key: Any] = [
+              .font: NSFont.systemFont(ofSize: 600, weight: .bold),
+              .foregroundColor: NSColor.white
+          ]
+          let str = NSAttributedString(string: "P", attributes: attrs)
+          let sz = str.size()
+          str.draw(at: NSPoint(x: (CGFloat(s) - sz.width) / 2, y: (CGFloat(s) - sz.height) / 2))
+          NSGraphicsContext.restoreGraphicsState()
+          try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "ios-app/PortaRehab/Assets.xcassets/AppIcon.appiconset/AppIcon.png"))
+          SWIFT
 
           cat << 'EOF' > ios-app/PortaRehab/AppDelegate.swift
           import UIKit
@@ -221,6 +253,7 @@ jobs:
                 base:
                   INFOPLIST_FILE: PortaRehab/Info.plist
                   PRODUCT_BUNDLE_IDENTIFIER: com.portarehab.app
+                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
                   CODE_SIGNING_ALLOWED: "NO"
                   CODE_SIGNING_REQUIRED: "NO"
                   CODE_SIGN_IDENTITY: ""
