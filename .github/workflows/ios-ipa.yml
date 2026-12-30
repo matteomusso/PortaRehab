@@ -88,13 +88,13 @@ jobs:
                           }
                       }
                       let cacheDir = fm.urls(for: .cachesDirectory, in: .userDomainMask).first?.path
-                      let gpuEng = Engine(engineConfig: EngineConfig(modelPath: dst.path, backend: .gpu, maxNumTokens: 1024, cacheDir: cacheDir))
                       do {
-                          try gpuEng.initialize()
+                          let gpuEng = Engine(engineConfig: try EngineConfig(modelPath: dst.path, backend: .gpu, maxNumTokens: 1024, cacheDir: cacheDir))
+                          try await gpuEng.initialize()
                           engine = gpuEng
                       } catch {
-                          let cpuEng = Engine(engineConfig: EngineConfig(modelPath: dst.path, backend: .cpu(), maxNumTokens: 1024, cacheDir: cacheDir))
-                          try cpuEng.initialize()
+                          let cpuEng = Engine(engineConfig: try EngineConfig(modelPath: dst.path, backend: .cpu(), maxNumTokens: 1024, cacheDir: cacheDir))
+                          try await cpuEng.initialize()
                           engine = cpuEng
                       }
                   } catch {
@@ -108,9 +108,9 @@ jobs:
                       if conv == nil || convSys != sys || turns >= 4 {
                           let cfg = ConversationConfig(
                               systemMessage: Message(sys, role: .system),
-                              samplerConfig: SamplerConfig(topK: 1, temperature: 0)
+                              samplerConfig: SamplerConfig(topK: 1, topP: 1.0, temperature: 0)
                           )
-                          conv = try eng.createConversation(with: cfg)
+                          conv = try await eng.createConversation(with: cfg)
                           convSys = sys
                           turns = 0
                       }
