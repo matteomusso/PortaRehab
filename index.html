@@ -1044,15 +1044,10 @@ function deviceSheet(){
 /* The model runs in the browser with LiteRT-LM (WebGPU). It is downloaded once, kept in the
    phone's storage, and nothing the patient types leaves the device. Until it is ready, or where
    WebGPU is missing, Sam answers from the built-in clinic notes below. */
-/* Phones get Gemma 3 1B (0.6 GB, hosted with this app in models/, split into parts under GitHub's 100 MB limit);
-   laptops and desktops get Gemma 4 E2B (2.3 GB, from Hugging Face). ?sam=1b or ?sam=e2b picks one by hand. */
-const UA=navigator.userAgent,isIPad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isIOS=isIPad||/iPhone|iPod/.test(UA),isPhone=isIOS||!!(navigator.userAgentData&&navigator.userAgentData.mobile)||/Android|Mobile/i.test(UA);
-const MODELS={
- e2b:{name:'Gemma 4',urls:['https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-gpu.litertlm'],file:'gemma-4-E2B-it-gpu.litertlm',size:2341e6},
- g1b:{name:'Gemma 3',urls:[0,1,2,3,4,5,6].map(i=>new URL(`models/gemma3-1b/part0${i}`,location.href).href),file:'gemma3-1b-it-int4.litertlm',size:584417280}};
-const pickM=(new URLSearchParams(location.search).get('sam')||'').toLowerCase();
-const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:MODELS[pickM==='1b'?'g1b':pickM==='e2b'?'e2b':isPhone?'g1b':'e2b'],st:'check',got:0,tot:0,err:'',eng:null,conv:null,convSys:null,turns:0,gen:0,started:false};
-GM.url=GM.m.urls[0];GM.file=GM.m.file;GM.size=GM.m.size;
+/* All devices use Gemma 3 1B (0.6 GB, hosted in models/gemma3-1b/, split into parts under GitHub's 100 MB limit). */
+const UA=navigator.userAgent,isIPad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isIOS=isIPad||/iPhone|iPod/.test(UA);
+const G1B={name:'Gemma 3',urls:[0,1,2,3,4,5,6].map(i=>new URL(`models/gemma3-1b/part0${i}`,location.href).href),file:'gemma3-1b-it-int4.litertlm',size:584417280};
+const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:G1B,url:G1B.urls[0],file:G1B.file,size:G1B.size,st:'check',got:0,tot:0,err:'',eng:null,conv:null,convSys:null,turns:0,gen:0,started:false};
 const CH={msgs:[],busy:false};
 /* ---------- Sam's brain: fixed safety replies, the patient's data, a small rehab knowledge base, actions ----------
    Order for every question, on every path (website, iPhone app, with or without a model):
@@ -1184,26 +1179,6 @@ function offline(q){
  if(/\b(and|also|plus)\b|\?.*\?/i.test(q)){for(const it of n.slice(1)){if(picked.length>=3)break;if(!skip(it.id)){picked.push(it);seen.add(it.id)}}}
  return picked.map(x=>x.t).join('\n\n');
 }
-const ctxText=()=>{const d=D(),r=d.rom,p=d.pain,ld=d.load,f=ld.findIndex(v=>v);
- const fr=typeof FS!=='undefined'?Object.entries(FS.res||{}).filter(x=>x[1]&&x[1].length).map(([id,v])=>{const e=d.ex.find(x=>x.id===id);return e?`${e.n} ${v.filter(Boolean).length} good / ${v.filter(x=>!x).length} bad reps`:''}).filter(Boolean):[];
- const histDet=S.hist[S.j].slice(0,5).map((_,i)=>sessInfo(i)).filter(Boolean).map(fmtSess).join('\n  ');
- return `Program: ${d.prog}, week ${d.wk}, phase ${d.phase+1} of 5 (${d.phases[d.phase]}). Next phase: ${d.phases[d.phase+1]}, from week ${d.weeks[d.phase+1].split('–')[0]}.
-Today: ${S.done[4]?'today\'s session is done':'today\'s session is not done yet'}; ${sessWeek()} of ${S.target} sessions done this week; weekly target hit 6 weeks in a row.
-${d.check} range of motion: ${r[r.length-1]} degrees now (week-by-week: ${r.map((v,i)=>`W${i+1}:${v}°`).join(', ')}), up ${r[r.length-1]-r[r.length-3]}° in the last 2 weeks and up ${r[r.length-1]-r[0]}° since week 1. Phase goal ${d.goal}°, ${d.goal-r[r.length-1]}° to go.
-Pain: weekly average ${p[p.length-1]}/10 now, down from ${p[p.length-2]}/10 last week and ${p[0]}/10 in week 1.
-Strength: main exercise load up from ${fmtW(ld[f])} in week ${f+1} to ${fmtW(ld[ld.length-1])} now.
-Current plan: ${d.ex.map(e=>`${e.n} ${e.sets}x${e.reps} at ${fmtW(e.load)}, ${MODE[e.mode]} mode, anchor ${e.anchor.toLowerCase()}, ${e.att.toLowerCase()}`).join('; ')}.
-Previous sessions (most recent first — first entry is yesterday if today is not logged yet):
-  ${histDet}${fr.length?`\nLive form check today: ${fr.join('; ')}.`:''}
-Device: portable motor-driven cable rehab unit (${fmtW(UNIT_MAX)} max per unit; ${unitCount()} unit${unitCount()===1?'':'s'} currently connected, combined max ${fmtW(maxLoad())}), load in ${wU()}. Modes: Steady (constant load), Band (load rises the further you pull), Isokinetic (speed-capped, safest when unsure), Eccentric (heavier on the return). A pull limit stops the motor at a set cable length; the Stop button releases the cable across all connected units.`};
-const sysP=()=>`You are Sam, the AI physiotherapy guide in the PortaRehab app, which pairs with a portable motor-driven cable rehab unit. Your name is Sam. The patient is ${S.profile.name}; when they say "you", they mean you, Sam. You are an AI, not a licensed physiotherapist, and you never diagnose, never advise on medication, and never contradict the patient's physio or surgeon.
-How to answer: use the patient summary and the clinic notes below. The notes are vetted by the clinic, so prefer them over your own knowledge. The numbers in the summary are computed by the app and are correct: quote them exactly, never invent or recalculate numbers.
-Style: plain text, no markdown or lists; 2 to 4 short sentences, at most 80 words; warm, calm and practical; specific to their plan, exercise and device. Suggest one concrete next step in the app when useful (change a load in Plan, use Isokinetic mode, set the pull limit, watch the demo, send a report). Never tell them to ignore pain or push through it, and never change a load by more than ${S.prefs.w==='kg'?'1 kg':'2 lb'} at a time.
-Safety: if they mention sharp or worsening pain, pain above 6/10, swelling with heat or redness, calf pain, fever, numbness, a pop or the joint giving way, tell them to stop and contact their physiotherapist, surgeon or clinic, or call 911 for chest pain or trouble breathing. If you don't know, say so and suggest asking their physio. If the question isn't about rehab, gently steer back.`;
-/* Two short example exchanges show the model the length and tone wanted */
-const SHOTS=[{role:'user',content:'Can I do my exercises after a long shift at work?'},{role:'assistant',content:'Yes, as long as you feel okay. Start with a 5-minute warm-up and make the first set a little lighter. If your knee is sore or you\'re exhausted, a rest day is fine, and you can pick up tomorrow.'},
- {role:'user',content:'Should I add more weight to the hamstring curl?'},{role:'assistant',content:'Your hamstring curl is at 10 lb. The plan adds 1 to 2 lb after three sessions in a row feel too easy with pain at 2 or lower, so rate each set honestly and it will step up for you. You can also change it yourself in Plan.'}];
-
 /* Gemma: check support, download once, start the engine */
 const opfs=async()=>{try{return await navigator.storage.getDirectory()}catch(e){return null}};
 const canSave=d=>d&&window.FileSystemFileHandle&&'createWritable' in FileSystemFileHandle.prototype;
@@ -1213,13 +1188,18 @@ async function gmCached(){const d=await opfs();if(!d)return null;
 /* Crash guard: a flag is set while the model starts. If the browser kills the page (out of memory), the flag is
    still there on the next visit, so the app never starts the model on its own again on this device. */
 addEventListener('pagehide',()=>LS.set('samGemStarting',null));
-const lowMem=()=>isIOS||(GM.m===MODELS.e2b?(isPhone||(navigator.deviceMemory&&navigator.deviceMemory<8)):(navigator.deviceMemory&&navigator.deviceMemory<4));
+const hasNative=()=>Boolean(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.sam);
+const _samCB=new Map();let _samSeq=0;
+window.__samReply=(id,txt)=>{const fn=_samCB.get(id);if(fn){_samCB.delete(id);fn(txt||'')}};
+const nativeAsk=(sys,q)=>new Promise(ok=>{const id=++_samSeq;_samCB.set(id,ok);try{window.webkit.messageHandlers.sam.postMessage({id,sys,q})}catch(e){_samCB.delete(id);ok('')}});
+const lowMem=()=>isIOS||Boolean(navigator.deviceMemory&&navigator.deviceMemory<4);
 async function gmInit(){
  const g=++GM.gen;GM.started=true;
+ if(hasNative()){GM.st='native';return}
  if(LS.get('samGemStarting')){LS.set('samGemStarting',null);LS.set('samGemOK',null);LS.set('samGemCrashed','1')}
  try{if(!navigator.gpu||!(await navigator.gpu.requestAdapter()))throw 0}catch(e){if(g===GM.gen)GM.st='nogpu';return}
  if(g!==GM.gen)return;
- if(!pickM&&lowMem()&&!LS.get('samGemOK')){GM.st='phone';return}
+ if(lowMem()&&!LS.get('samGemOK')){GM.st='phone';return}
  if(LS.get('samGemCrashed')){GM.st='crashed';return}
  const f=await gmCached();if(g!==GM.gen)return;if(f)return gmLoad(f);
  const d=await opfs();if(g!==GM.gen)return;if(!canSave(d)){GM.st='nostore';return}
@@ -1253,7 +1233,7 @@ async function gmLoad(model){
  const g=++GM.gen;GM.st='load';
  try{const{Engine}=await import(GM.lib);if(g!==GM.gen)return;
   LS.set('samGemStarting',String(Date.now()));
-  const eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:GM.m===MODELS.g1b?1024:2048}});
+  const eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:1024}});
   LS.set('samGemStarting',null);
   if(g!==GM.gen){try{await eng.delete()}catch(_){}return}
   GM.eng=eng;LS.set('samGemOK','1');LS.set('samGemCrashed',null);GM.st='ready'}
@@ -1271,9 +1251,8 @@ function coach(){
  if(!$('coach').hidden){$('main').scrollTop=1e6;requestAnimationFrame(()=>{if(!$('coach').hidden)$('main').scrollTop=1e6})}
 }
 const clean=t=>t.replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').replace(/^\s*[-•]\s+/gm,'').trim();
-/* Gemma 3 1B (phones) mixes up numbers when it reasons over the summary, so on that model the app answers known
-   topics with its own clinic notes, and the model only takes open questions, with short facts, greedy decoding
-   and a check that every number it writes is one the app gave it. */
+/* Ask Sam uses Gemma 3 1B on all WebGPU devices: known rehab topics use the clinic notes so numbers stay exact,
+   and open questions go to the model with short facts, greedy decoding, and a number check. */
 const sysS=()=>`You are Sam, a friendly AI physiotherapy guide in the PortaRehab app. Your name is Sam. The patient is named ${S.profile.name}. When the patient says "you", they mean you, Sam. Speak to the patient as "you", and never call the patient Sam. You are not a physiotherapist and never diagnose. Answer in 2 or 3 short sentences of plain text. Use only the facts below, copy numbers exactly, and don't add rules or conditions that aren't written there. Never tell the patient to push through pain. If you're unsure, suggest asking their physio.`;
 const factsS=()=>{const d=D(),r=d.rom,p=d.pain;return`Facts about you (the patient):
 - You are in week ${d.wk} after ${d.progL}, in the ${d.phases[d.phase]} phase. ${d.phases[d.phase+1]} starts around week ${d.weeks[d.phase+1].split('–')[0]}, once your physio or surgeon clears you.
@@ -1288,41 +1267,31 @@ async function gmMaybeLost(e){
  await gmDropConv();if(GM.eng)try{await GM.eng.delete()}catch(_){}
  GM.eng=null;GM.st='err';GM.err='The graphics connection was reset.'}
 async function ask(q){
- /* Only the last 4 messages, each cut to 300 characters, go back to the model: enough for follow-ups, light on memory */
- const hist=CH.msgs.filter(x=>x.t&&!x.flag).slice(-4).map(x=>({role:x.me?'user':'assistant',content:x.t.length>300?x.t.slice(0,300)+'…':x.t}));
  const fl=RED.test(qx(q));CH.msgs.push({me:1,t:q,flag:fl});const m={t:'',flag:fl};CH.msgs.push(m);CH.busy=true;coach();
- const bub=()=>$('thread')&&$('thread').querySelector(`[data-i="${CH.msgs.indexOf(m)}"]`);
  const notes=fl?[]:kbFor(q),fx=fl?null:fixedFor(q);
  m.acts=fl?[['go','Send report to physio','sharing']]:fx?fx.acts.map(a=>a[0]==='demo'&&!a[2]?['demo',a[1],D().ex[0].id]:a):actsFor(q,notes.flatMap(n=>n.acts||[]));
  const done=t=>{m.t=t;CH.busy=false;if(!$('coach').hidden){coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)}};
  if(m.flag){setTimeout(()=>done(RED_T),500);return}
  /* Identity, medication, diagnosis and off-topic questions always get the app's fixed answers */
  if(fx){setTimeout(()=>done(fx.t),400);return}
- if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),600);return}
- const small=GM.m===MODELS.g1b;
- if(small&&notes.length){setTimeout(()=>done(notes[0].t),400);return}
+ if(notes.length){setTimeout(()=>done(notes[0].t),400);return}
  const bad=o=>!clean(o)||/your name is sam|you are sam\b|you're sam\b/i.test(o);
- let out='';
- if(small){
-  const sys=`${sysS()}\n\n${factsS()}`;
-  LS.set('samGemStarting',String(Date.now()));
-  try{
-   const tc=GM.conv&&typeof GM.conv.getTokenCount==='function'?await GM.conv.getTokenCount():0;
-   if(!GM.conv||GM.convSys!==sys||tc>700||GM.turns>=4){await gmDropConv();GM.conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys}]},sessionConfig:{maxOutputTokens:120,samplerParams:{type:3}}});GM.convSys=sys}
-   for await(const ch of GM.conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text)out+=it.text}
-   const ok=!bad(out)&&numsOK(out,`${sys}\n${q}`);if(!ok)await gmDropConv();else GM.turns++;
-   done(ok?clean(out):offline(q))}
-  catch(e){console.error('Gemma',e);await gmDropConv();await gmMaybeLost(e);done(offline(q))}
-  finally{LS.set('samGemStarting',null)}
+ const sys=`${sysS()}\n\n${factsS()}`;
+ if(hasNative()){
+  try{const out=await nativeAsk(sys,q);done(!bad(out)&&numsOK(out,`${sys}\n${q}`)?clean(out):offline(q))}
+  catch(e){done(offline(q))}
   return}
- const sys=`${sysP()}\n\nPatient summary (computed by the app):\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.map(n=>'- '+n.t).join('\n')}`:''}`;
- let conv;
+ if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),600);return}
+ let out='';
  LS.set('samGemStarting',String(Date.now()));
- try{conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...SHOTS,...hist]},sessionConfig:{maxOutputTokens:300}});
-  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b)b.textContent=clean(out);if(!$('coach').hidden)$('main').scrollTop=1e6}}
-  done(bad(out)?offline(q):clean(out))}
- catch(e){console.error('Gemma',e);await gmMaybeLost(e);done(clean(out)||offline(q))}
- finally{LS.set('samGemStarting',null);if(conv)try{await conv.delete()}catch(e){}}
+ try{
+  const tc=GM.conv&&typeof GM.conv.getTokenCount==='function'?await GM.conv.getTokenCount():0;
+  if(!GM.conv||GM.convSys!==sys||tc>700||GM.turns>=4){await gmDropConv();GM.conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys}]},sessionConfig:{maxOutputTokens:120,samplerParams:{type:3}}});GM.convSys=sys}
+  for await(const ch of GM.conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text)out+=it.text}
+  const ok=!bad(out)&&numsOK(out,`${sys}\n${q}`);if(!ok)await gmDropConv();else GM.turns++;
+  done(ok?clean(out):offline(q))}
+ catch(e){console.error('Gemma',e);await gmDropConv();await gmMaybeLost(e);done(offline(q))}
+ finally{LS.set('samGemStarting',null)}
 }
 
 

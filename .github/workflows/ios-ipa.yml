@@ -28,6 +28,7 @@ jobs:
           cat << 'EOF' > ios-app/PortaRehab/AppDelegate.swift
           import UIKit
           import WebKit
+          import LiteRTLM
 
           @main
           class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -40,13 +41,102 @@ jobs:
               }
           }
 
-          class ViewController: UIViewController, WKUIDelegate {
+          actor SamEngine {
+              private let expectedSize: Int64 = 584_417_280
+              private let baseURL = "https://matteomusso.github.io/PortaRehab/models/gemma3-1b/part0"
+              private var engine: Engine?
+              private var conv: Conversation?
+              private var convSys: String?
+              private var turns = 0
+
+              private func modelURL() throws -> URL {
+                  let dir = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+                  return dir.appendingPathComponent("gemma3-1b-it-int4.litertlm")
+              }
+
+              func start() async {
+                  guard engine == nil else { return }
+                  do {
+                      let dst = try modelURL()
+                      let fm = FileManager.default
+                      let attrs = try? fm.attributesOfItem(atPath: dst.path)
+                      let size = (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+                      if size != expectedSize {
+                          let tmp = dst.appendingPathExtension("tmp")
+                          try? fm.removeItem(at: tmp)
+                          fm.createFile(atPath: tmp.path, contents: nil)
+                          let fh = try FileHandle(forWritingTo: tmp)
+                          var total: Int64 = 0
+                          do {
+                              for i in 0..<7 {
+                                  guard let url = URL(string: "\(baseURL)\(i)") else { throw URLError(.badURL) }
+                                  let (partURL, resp) = try await URLSession.shared.download(from: url)
+                                  defer { try? fm.removeItem(at: partURL) }
+                                  if let http = resp as? HTTPURLResponse, http.statusCode != 200 { throw URLError(.badServerResponse) }
+                                  let data = try Data(contentsOf: partURL, options: .mappedIfSafe)
+                                  try fh.write(contentsOf: data)
+                                  total += Int64(data.count)
+                              }
+                              try fh.close()
+                              guard total == expectedSize else { try? fm.removeItem(at: tmp); return }
+                              try? fm.removeItem(at: dst)
+                              try fm.moveItem(at: tmp, to: dst)
+                          } catch {
+                              try? fh.close()
+                              try? fm.removeItem(at: tmp)
+                              return
+                          }
+                      }
+                      let cacheDir = fm.urls(for: .cachesDirectory, in: .userDomainMask).first?.path
+                      let gpuEng = Engine(engineConfig: EngineConfig(modelPath: dst.path, backend: .gpu, maxNumTokens: 1024, cacheDir: cacheDir))
+                      do {
+                          try gpuEng.initialize()
+                          engine = gpuEng
+                      } catch {
+                          let cpuEng = Engine(engineConfig: EngineConfig(modelPath: dst.path, backend: .cpu(), maxNumTokens: 1024, cacheDir: cacheDir))
+                          try cpuEng.initialize()
+                          engine = cpuEng
+                      }
+                  } catch {
+                      print("SamEngine init failed:", error)
+                  }
+              }
+
+              func ask(sys: String, q: String) async -> String {
+                  guard let eng = engine else { return "" }
+                  do {
+                      if conv == nil || convSys != sys || turns >= 4 {
+                          let cfg = ConversationConfig(
+                              systemMessage: Message(sys, role: .system),
+                              samplerConfig: SamplerConfig(topK: 1, temperature: 0)
+                          )
+                          conv = try eng.createConversation(with: cfg)
+                          convSys = sys
+                          turns = 0
+                      }
+                      guard let c = conv else { return "" }
+                      let msg = try await c.sendMessage(Message(q, role: .user), maxOutputTokens: 120)
+                      turns += 1
+                      return msg.toString
+                  } catch {
+                      conv = nil
+                      convSys = nil
+                      turns = 0
+                      return ""
+                  }
+              }
+          }
+
+          class ViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler {
               var webView: WKWebView!
+              let sam = SamEngine()
+
               override func viewDidLoad() {
                   super.viewDidLoad()
                   let config = WKWebViewConfiguration()
                   config.allowsInlineMediaPlayback = true
                   config.mediaTypesRequiringUserActionForPlayback = []
+                  config.userContentController.add(self, name: "sam")
                   webView = WKWebView(frame: view.bounds, configuration: config)
                   webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                   webView.uiDelegate = self
@@ -56,7 +146,25 @@ jobs:
                   } else {
                       webView.loadHTMLString("<h2 style='font-family:-apple-system;padding:40px'>Web/index.html missing from app bundle.</h2>", baseURL: nil)
                   }
+                  Task.detached(priority: .utility) { [sam] in await sam.start() }
               }
+
+              func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+                  guard message.name == "sam",
+                        let body = message.body as? [String: Any],
+                        let id = body["id"] as? Int,
+                        let sys = body["sys"] as? String,
+                        let q = body["q"] as? String else { return }
+                  Task {
+                      let out = await sam.ask(sys: sys, q: q)
+                      let data = (try? JSONSerialization.data(withJSONObject: [out])) ?? Data("[\"\"]".utf8)
+                      let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
+                      await MainActor.run {
+                          self.webView.evaluateJavaScript("window.__samReply(\(id), \(json)[0])", completionHandler: nil)
+                      }
+                  }
+              }
+
               func webView(_ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin, initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType, decisionHandler: @escaping (WKPermissionDecision) -> Void) {
                   decisionHandler(.grant)
               }
@@ -90,11 +198,18 @@ jobs:
           name: PortaRehab
           options:
             bundleIdPrefix: com.portarehab
+          packages:
+            LiteRTLM:
+              url: https://github.com/google-ai-edge/LiteRT-LM.git
+              exactVersion: 0.21.0
           targets:
             PortaRehab:
               type: application
               platform: iOS
               deploymentTarget: "16.0"
+              dependencies:
+                - package: LiteRTLM
+                  product: LiteRTLM
               sources:
                 - path: PortaRehab
                   excludes:
@@ -116,6 +231,7 @@ jobs:
       - name: Build unsigned IPA
         run: |
           cd ios-app
+          GIT_LFS_SKIP_SMUDGE=1 xcodebuild -resolvePackageDependencies -project PortaRehab.xcodeproj -scheme PortaRehab -derivedDataPath build
           xcodebuild -project PortaRehab.xcodeproj -scheme PortaRehab -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           test -f build/Build/Products/Release-iphoneos/PortaRehab.app/Web/index.html
           test -f build/Build/Products/Release-iphoneos/PortaRehab.app/Web/mp/pose_landmarker_full.task
