@@ -1040,15 +1040,14 @@ function deviceSheet(){
  $('dvPair').onclick=pairSheet;
 }
 
-/* ---------- Ask Sam: AI physio guide, running Google Gemma 4 on the phone ---------- */
-/* The model runs in the browser with LiteRT-LM (WebGPU). It is downloaded once, kept in the
-   phone's storage, and nothing the patient types leaves the device. Until it is ready, or where
-   WebGPU is missing, Sam answers from the built-in clinic notes below. */
-/* All devices use Gemma 3 1B (0.6 GB, hosted in models/gemma3-1b/, split into parts under GitHub's 100 MB limit). */
+/* ---------- Ask Sam: AI physio guide, running Google Gemma 4 E2B locally ---------- */
+/* All devices use Gemma 4 E2B (2.3 GB, LiteRT-LM): WebGPU on desktop/Android, native Swift Metal/CPU in the iOS app.
+   Downloaded once and stored locally; nothing leaves the device. Built-in clinic notes + chat actions work immediately while loading or offline. */
 const UA=navigator.userAgent,isIPad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isIOS=isIPad||/iPhone|iPod/.test(UA);
-const G1B={name:'Gemma 3',urls:[0,1,2,3,4,5,6].map(i=>new URL(`models/gemma3-1b/part0${i}`,location.href).href),file:'gemma3-1b-it-int4.litertlm',size:584417280};
-const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:G1B,url:G1B.urls[0],file:G1B.file,size:G1B.size,st:'check',got:0,tot:0,err:'',eng:null,conv:null,convSys:null,turns:0,gen:0,started:false};
+const G4={name:'Gemma 4',urls:['https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-gpu.litertlm'],file:'gemma-4-E2B-it-gpu.litertlm',size:2341e6};
+const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:G4,url:G4.urls[0],file:G4.file,size:G4.size,st:'check',got:0,tot:0,err:'',eng:null,conv:null,convSys:null,turns:0,gen:0,started:false};
 const CH={msgs:[],busy:false};
+const SAM_UNDO=new Map();let _undoSeq=0;
 /* ---------- Sam's brain: fixed safety replies, the patient's data, a small rehab knowledge base, actions ----------
    Order for every question, on every path (website, iPhone app, with or without a model):
    1. red flags, medication, diagnosis, identity and off-topic questions get fixed replies (never the model),
@@ -1071,13 +1070,14 @@ const SLANG={u:'you',ya:'you',yu:'you',yoo:'you',ur:'your',yr:'your',youre:"you'
  physo:'physio',fisio:'physio',pt:'physio',dr:'doctor',doc:'doctor',lbs:'lb',pound:'lb',pounds:'lb',wieght:'weight',wight:'weight',weigt:'weight',heavey:'heavy',hevy:'heavy',rep:'reps',
  runnin:'running',jogin:'jogging',walkin:'walking',doin:'doing',goin:'going',feelin:'feeling',gettin:'getting',startin:'starting',improvin:'improving',sq:'squat',squats:'squat',squatting:'squat',ham:'hamstring',hammy:'hamstring',hammies:'hamstring',
  ext:'extension',exten:'extension',tke:'terminal knee extension',modes:'mode',iso:'isokinetic',ecc:'eccentric',bro:'',bruh:'',dude:'',lol:'',lmao:'',haha:'',ma:'my',mi:'my',mah:'my',da:'the',teh:'the',tha:'the',dis:'this',dat:'that',dem:'them',
- wheat:'what',recne:'recent',recht:'recent',myrecht:'my recent',tsessions:'sessions',yestertday:'yesterday',yestarday:'yesterday',prev:'previous',preobiosu:'previous',excersies:'exercises',excersie:'exercise',prohrss:'progress',degress:'degrees',adh:'and',tel:'tell',em:'me',looka:'look',gud:'good'};
+ wheat:'what',recne:'recent',recht:'recent',myrecht:'my recent',tsessions:'sessions',yestertday:'yesterday',yestarday:'yesterday',prev:'previous',preobiosu:'previous',excersies:'exercises',excersie:'exercise',prohrss:'progress',degress:'degrees',adh:'and',tel:'tell',em:'me',looka:'look',gud:'good',
+ lite:'light',w:'with',mon:'monday',tue:'tuesday',tues:'tuesday',wed:'wednesday',thu:'thursday',thur:'thursday',thurs:'thursday',fri:'friday',sat:'saturday',sun:'sunday',rm:'remove',del:'delete',kgs:'kg',kilo:'kg',kilos:'kg',kilograms:'kg',kilogram:'kg',inches:'in',centimeters:'cm',centimetres:'cm',mins:'minutes'};
 const VOCAB=('pain hurt hurts hurting sore soreness ache aching swelling swollen inflamed ice heat exercise exercises extension hamstring squat terminal curl rotation scaption row rows strap attach anchor setup cable device motor '+
  'running jogging jumping soccer football basketball hockey sport sports gym swimming biking cycling walking stairs brace sling crutches support warm stretch stretching rest recovery recover every daily missed skipped behind '+
  'sleep tired fatigue exhausted energy food protein water motivation motivated bored lazy today yesterday recent previous history session sessions tomorrow physio physiotherapist therapist surgeon doctor appointment report share progress improving improve better '+
  'bend bending straighten straight stiff stiffness range degrees mobility flexible weight heavy light load easy hard increase decrease mode band isokinetic eccentric steady limit stop emergency release safe safety breathe breathing '+
  'medication medicine ibuprofen tylenol advil painkiller painkillers diagnose diagnosis torn tear broken fracture graft tendon ligament numb numbness tingling chest breathe fever calf popped clicking grinding knee shoulder '+
- 'name who what when where why how should could would technique form mistake wrong properly correct tips sets reps repetitions good bad flagged time duration minutes thursday wednesday monday saturday friday multiple units pair long many often week weeks phase plan schedule').split(' ');
+ 'name who what when where why how should could would technique form mistake wrong properly correct tips sets reps repetitions good bad flagged time duration minutes thursday wednesday monday tuesday saturday friday sunday multiple units pair long many often week weeks phase plan plans schedule create rename delete remove add change switch theme dark light units reminder reminders library').split(' ');
 const ed=(a,b,mx)=>{if(Math.abs(a.length-b.length)>mx)return mx+1;let p2=null,p=Array.from({length:b.length+1},(_,j)=>j);
  for(let i=1;i<=a.length;i++){const c=[i];let lo=i;for(let j=1;j<=b.length;j++){let v=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(p2&&i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])v=Math.min(v,p2[j-2]+1);c.push(v);if(v<lo)lo=v}
   if(lo>mx)return mx+1;p2=p;p=c}return p[b.length]};
@@ -1089,6 +1089,7 @@ const norm=q=>{if(NM.has(q))return NM.get(q);let s=q.toLowerCase().replace(/[’
 const qx=q=>`${q}\n${norm(q)}`;
 const CAP_T=`Here's what I can help with:
 • Your progress: how today's and recent sessions went from your reps, loads, pain and form check results, and how to get back on track after missed sessions.
+• Your plans & app edits: view your saved plans and weekly schedule, create/rename/delete plans, add or remove exercises, adjust sets/reps/loads/modes, assign days, or change app settings (units, theme, goal, reminders) right from chat.
 • Your exercises: setup, cues and common mistakes for each exercise in your plan, plus loads, cable modes, breathing and warm-up.
 • Recovery: pain, swelling, ice, sleep and getting back to sport, based on your plan. For warning signs I'll tell you to stop and contact your physio, and I can't advise on medication or diagnose injuries.
 • Shortcuts: tap a button below to start a session, open your plan, watch a demo or send a report to your physio.
@@ -1108,9 +1109,15 @@ const fixedFor=q=>{const n=norm(q).trim(),x=qx(q);for(const f of SMALLTALK)if(f[
 
 /* Which exercise a question is about */
 const EXALIAS={kx:/seated (knee )?extension|knee extension|leg extension|leg straightening|straighten(ing)? (my |the )?leg|\bkx\b/i,hc:/hamstring|curl/i,tk:/terminal|\btke\b|knee straighten/i,sq:/squat|box/i,
- er:/external rotation|rotate out|outward/i,ir:/internal rotation|rotate in|across (my|your) (stomach|belly)/i,rw:/\brows?\b|rowing|pull back/i,sc:/scaption|arm raise|raise (my|the) arm|lateral raise/i};
-const EXORD=['tk','er','ir','sc','hc','sq','rw','kx'];
-const exIn=q=>{const x=qx(q),xl=x.toLowerCase(),ex=D().ex;for(const id of EXORD){const e=ex.find(y=>y.id===id);if(e&&EXALIAS[id].test(x))return e}return ex.find(e=>xl.includes(e.n.toLowerCase()))||null};
+ er:/external rotation|rotate out|outward/i,ir:/internal rotation|rotate in|across (my|your) (stomach|belly)/i,rw:/\brows?\b|rowing|pull back/i,sc:/scaption|arm raise|raise (my|the) arm|lateral raise/i,
+ su:/step[- ]?ups?\b/i,lb:/lateral band|band walk|side step/i,cr:/calf raises?\b/i,ha:/hip abduction/i,
+ fp:/face pulls?\b/i,ws:/wall slides?\b/i,sp:/serratus( punch)?\b/i,py:/\by raises?\b|cable y\b/i};
+const EXORD=['tk','er','ir','sc','hc','sq','rw','kx','su','lb','cr','ha','fp','ws','sp','py'];
+const exIn=(q,pool)=>{const x=qx(q),xl=x.toLowerCase(),list=pool||D().ex;for(const id of EXORD){const e=list.find(y=>y.id===id);if(e&&EXALIAS[id]&&EXALIAS[id].test(x))return e}return list.find(e=>xl.includes(e.n.toLowerCase()))||null};
+const planIn=q=>{const ql=q.toLowerCase(),ps=S.plans[S.j].slice().sort((a,b)=>b.name.length-a.name.length);return ps.find(p=>ql.includes(p.name.toLowerCase()))||null};
+const DAY_FULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const dayIdxIn=q=>{const n=norm(q);for(let i=0;i<7;i++)if(new RegExp('\\b'+DAY_FULL[i].toLowerCase()+'\\b').test(n))return i;return -1};
+const fmtPlan=p=>{const ds=WDAYS.filter((_,i)=>S.sched[S.j][i]===p.id);return`${p.name} (${ds.length?ds.join(', '):'unscheduled'}): ${p.ex.length?p.ex.map(e=>`${e.n.toLowerCase()} ${e.sets}×${e.reps} at ${fmtW(e.load)} (${MODE[e.mode]})`).join(', '):'no exercises yet'}`};
 const cues=e=>{const c=FX[e.id];if(!c)return[];return Object.values(c.v).flatMap(v=>[...v.live,...v.rep].map(x=>x[1]))};
 
 /* Detailed summary of any past session (exercises, sets, reps, good/bad reps, pain, duration) */
@@ -1137,6 +1144,7 @@ function findSessIdxs(x){
 /* Knowledge base: [id, keywords, note(d,e,q), actions]. e is the exercise named in the question, or the first one in the plan. */
 const KB=[
  ['walkthrough',/\b(how (do|to) (i )?use (this )?app|not (very )?good with (computers|tech|phones)|where do i start|get started|walk me through|idk what to ask|don'?t know what to ask|not sure what to ask|confused|overwhelmed)\b/i,d=>`No problem at all — we can take it one step at a time. To do your ${d.name} exercises, tap Home and press Start session, or open Plan to see each exercise with a short video demo. You can also ask me simple things like "How was yesterday's session?", "Am I improving?", or "How do I clip the strap?"`,['session','plan']],
+ ['app_guide',/\b(where (is|do i find)|dark mode|light mode|change (units|language|theme)|log (my )?(rom|range|knee bend|arm raise)|how (do|can) i (change|use|open|switch|record|pair|export|share|log|track) (the |my )?(units|language|theme|dark|light|plan|video|videos|form|device|unit|rom|range|report))\b/i,()=>`Here's where things live in PortaRehab: Home starts today's session; Plan manages saved plans, exercises and your weekly schedule; Form lets you practise with the camera and rewatch saved videos; Progress tracks Strength, Range check-ins and History; Settings handles Profile, Device pairing, Units, Language, Theme and Sharing reports. You can also ask me to edit plans, exercises or settings right here.`,['plan']],
  ['day_hist',/\b(yesterday|last session|previous session|most recent|thursday|wednesday|monday|saturday|friday)\b/i,(d,e,q)=>{const idxs=findSessIdxs(qx(q));const list=(idxs.length?idxs:[0]).map(i=>sessInfo(i)).filter(Boolean);if(!list.length)return'No previous sessions are logged yet.';if(list.length>=2){const [a,b]=list;return`Comparing ${a.day} and ${b.day}: ${a.day} (${a.dur}) had ${a.totReps} reps, pain ${a.pain}/10, felt ${a.feel.toLowerCase()}${a.hasForm?`, ${a.good} good / ${a.bad} bad reps`:', no form check'}; ${b.day} (${b.dur}) had ${b.totReps} reps, pain ${b.pain}/10, felt ${b.feel.toLowerCase()}${b.hasForm?`, ${b.good} good / ${b.bad} bad reps`:', no form check'}.`}return fmtSess(list[0])},['progress']],
  ['recent_hist',/\b(recent|previous|past|history|what did i do|what i did|my sessions|earlier sessions)\b/i,(d,e,q)=>{const list=S.hist[S.j].slice(0,3).map((_,i)=>sessInfo(i)).filter(Boolean);if(!list.length)return'No previous sessions are logged yet.';const s0=list[0];return`Your last ${list.length} sessions: ${list.map(s=>`${s.day} (${s.dur}, ${s.totReps} reps, pain ${s.pain}/10${s.hasForm?`, ${s.good} good / ${s.bad} bad reps`:''})`).join('; ')}. Most recent (${s0.day}): ${s0.exs.map(x=>`${x.n.toLowerCase()} ${x.sets}×${Math.round(x.reps/x.sets)} at ${fmtW(x.load)}`).join(', ')}.`},['progress']],
  ['goodbad',/\b(good reps?|bad reps?|flagged|form check|how was my form|my form|rep accuracy)\b/i,()=>{const H=S.hist[S.j];for(let i=0;i<H.length;i++){const s=sessInfo(i);if(s&&s.hasForm)return`In your ${s.day} session (${s.dur}), form check tracked ${s.good+s.bad} reps: ${s.good} good reps and ${s.bad} bad reps (${Math.round(s.good/(s.good+s.bad)*100)}% good). Per exercise: ${s.exs.filter(x=>x.hasForm).map(x=>`${x.n.toLowerCase()} ${x.good} good / ${x.bad} bad`).join(', ')}.${s.cuesBad.length?` Flagged cues: ${s.cuesBad.join('; ')}.`:''}`}return'No form check rep data is logged yet. Turn on Form check in a session or practise in the Form tab.'},['progress']],
@@ -1165,9 +1173,12 @@ const KB=[
  ['sleep',/sleep|tired|fatigue|exhausted|energy/i,()=>`It's fine to train when you're a little tired, but go lighter: do the first exercise and see how it feels. If you're very fatigued or unwell, a rest day is the better choice. Good sleep helps recovery, so treat it as part of the plan.`,['session']],
  ['food',/\beat(ing)?\b|food|diet|protein|nutrition|drink|water|hydrat/i,()=>`Regular meals with some protein, plenty of water and enough sleep all support healing. For specific diet or supplement advice, ask your doctor or a dietitian.`,[]],
  ['motivation',/motivat|bored|skip|lazy|give up|can.?t be bothered|don.?t feel like/i,d=>`That's normal around week ${d.wk}. You've hit your weekly target 6 weeks in a row, and your load has tripled since you started. Try just the first exercise today; once you're clipped in, the rest usually follows.`,['session']],
- ['today',/today|session|what('s| is) (on|next)|plan for/i,d=>`${S.done[4]?'You\'ve already done today\'s session. Nice work.':`Today's ${d.name} strength session takes about ${d.len} minutes:`} ${d.ex.map(e=>`${e.n.toLowerCase()} ${e.sets} x ${e.reps} at ${fmtW(e.load)}`).join(', ')}.`,['session']],
+ ['schedule_info',/\b(weekly schedule|my schedule|what('s| is) on (monday|tuesday|wednesday|thursday|friday|saturday|sunday)|which days?)\b/i,()=>{const sched=S.sched[S.j];return`Your weekly ${D().name} schedule: ${WDAYS.map((w,i)=>{const pid=sched[i],pl=pid==='rest'?null:planById(S.j,pid);return`${w}: ${pl?pl.name:'Rest'}`}).join(', ')}. You can ask me to change any day, or edit it in Plan.`},['plan']],
+ ['library_info',/\b(what exercises? can i add|exercise library|available exercises?|other exercises?|more exercises?)\b/i,()=>{const ap=activePlan(),avail=allLibFor(S.j).filter(x=>!ap.ex.some(e=>e.id===x.id));return avail.length?`You can add these ${D().name} exercises to ${ap.name}: ${avail.map(x=>x.n).join(', ')}. Just ask me to add one, or tap + Add in Plan.`:`${ap.name} already has every ${D().name} exercise from the library.`},['plan']],
+ ['my_plans',/\b(my plans|saved plans|list (my )?plans|what plans|new plan|in my .* plan|about my .* plan)\b/i,(d,e,q)=>{const p=planIn(q);if(p)return`${fmtPlan(p)}.`;return`You have ${S.plans[S.j].length} saved ${d.name} plan${S.plans[S.j].length===1?'':'s'}: ${S.plans[S.j].map(fmtPlan).join('; ')}.`},['plan']],
+ ['today',/today|session|what('s| is) (on|next)|plan for/i,d=>{const tp=todayPlan();if(!tp)return`Today is a rest day in your ${d.name} weekly schedule. You can assign a plan to today in Plan or ask me to switch it.`;return`${S.done[4]?'You\'ve already done today\'s session. Nice work.':`Today's ${d.name} session (${tp.name}) takes about ${Math.max(5,tp.ex.length*5)} minutes:`} ${tp.ex.map(e=>`${e.n.toLowerCase()} ${e.sets} x ${e.reps} at ${fmtW(e.load)}`).join(', ')}.`},['session']],
  ['physio',/physio|therapist|surgeon|doctor|appointment|report|share/i,()=>`You can send your progress report to your physio from Settings > Sharing. It includes your session log, loads, range-of-motion check-ins and pain ratings, so they can suggest changes.`,['report']]];
-const kbFor=q=>{const d=D(),e=exIn(q)||d.ex[0],x=qx(q);return KB.filter(k=>k[1].test(x)).map(k=>({id:k[0],t:k[2](d,e,q),acts:k[3]}))};
+const kbFor=q=>{const d=D(),e=exIn(q)||d.ex[0],x=qx(q),p=planIn(q);const hits=KB.filter(k=>k[1].test(x)).map(k=>({id:k[0],t:k[2](d,e,q),acts:k[3]}));if(p){const rest=hits.filter(h=>h.id!=='my_plans');rest.unshift({id:'my_plans',t:`${fmtPlan(p)}.`,acts:['plan']});return rest}return hits};
 const actsFor=(q,ids)=>{const d=D(),e=exIn(q),a=new Set(ids);if(e)a.add('demo');if(!a.size)a.add('progress');const out=[];
  const L={demo:e?['demo',`Watch ${e.n.toLowerCase()}`,e.id]:['demo',`Watch ${d.ex[0].n.toLowerCase()}`,d.ex[0].id],plan:['go','Open Plan','plan'],session:['go',S.done[4]?'Do another session':'Start session','session'],progress:['go','See progress','progress'],report:['go','Send report to physio','sharing']};
  for(const k of['demo','session','plan','progress','report'])if(a.has(k))out.push(L[k]);return out.slice(0,2)};
@@ -1179,6 +1190,177 @@ function offline(q){
  if(/\b(and|also|plus)\b|\?.*\?/i.test(q)){for(const it of n.slice(1)){if(picked.length>=3)break;if(!skip(it.id)){picked.push(it);seen.add(it.id)}}}
  return picked.map(x=>x.t).join('\n\n');
 }
+const snapState=()=>JSON.parse(JSON.stringify({j:S.j,why:S.why,target:S.target,remind:S.remind,prefs:S.prefs,plans:S.plans,sched:S.sched,editPlan:S.editPlan}));
+function restoreState(sn){S.j=sn.j;S.why=sn.why;S.target=sn.target;S.remind=sn.remind;S.prefs=sn.prefs;S.plans=sn.plans;S.sched=sn.sched;S.editPlan=sn.editPlan;applyPrefs();syncActiveEx();loadEx();savePrefs();render()}
+function findPlanRef(ref){if(!ref)return activePlan();const rl=String(ref).trim().toLowerCase();return S.plans[S.j].find(p=>p.id===ref||p.name.toLowerCase()===rl||p.name.toLowerCase().includes(rl))||null}
+function findExRef(ref,pool){if(!ref)return null;const list=pool||allLibFor(S.j),rl=String(ref).trim().toLowerCase();return list.find(e=>e.id===rl||e.n.toLowerCase()===rl)||exIn(String(ref),list)}
+function runSamAction(a){
+ if(!a||typeof a!=='object')return null;
+ const op=String(a.op||'').toLowerCase(),plans=S.plans[S.j];
+ if(op==='create_plan'){
+  const nm=String(a.name||'').trim().slice(0,48);if(!nm)return null;
+  const id='p-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  let exs=a.copy?activePlan().ex.map(cloneEx):[];
+  if(Array.isArray(a.ex))for(const r of a.ex){const f=findExRef(r);if(f&&!exs.some(x=>x.id===f.id))exs.push(cloneEx(f))}
+  plans.push({id,name:nm,ex:exs});S.editPlan[S.j]=id;
+  return{ok:1,nav:'plan',msg:`Created plan "${nm}"${exs.length?` with ${exs.map(x=>x.n).join(', ')}`:' (empty)'}.`};
+ }
+ if(op==='rename_plan'){
+  const p=findPlanRef(a.plan),nm=String(a.name||'').trim().slice(0,48);if(!p||!nm)return null;
+  const old=p.name;p.name=nm;return{ok:1,nav:'plan',msg:`Renamed "${old}" to "${nm}".`};
+ }
+ if(op==='delete_plan'){
+  const p=findPlanRef(a.plan);if(!p)return null;
+  if(plans.length<=1)return{ok:0,nav:'plan',msg:`Can't delete "${p.name}" because it's your only ${D().name} plan.`};
+  S.plans[S.j]=plans.filter(x=>x.id!==p.id);S.sched[S.j]=S.sched[S.j].map(id=>id===p.id?'rest':id);
+  if(S.editPlan[S.j]===p.id)S.editPlan[S.j]=S.plans[S.j][0].id;
+  return{ok:1,nav:'plan',msg:`Deleted "${p.name}".`};
+ }
+ if(op==='assign_day'){
+  const di=typeof a.day==='number'?a.day:dayIdxIn(String(a.day||''));if(di<0||di>6)return null;
+  const rest=/^rest/i.test(String(a.plan||''));const p=rest?null:findPlanRef(a.plan);
+  if(!rest&&!p)return null;
+  S.sched[S.j][di]=rest?'rest':p.id;if(p)S.editPlan[S.j]=p.id;
+  return{ok:1,nav:'plan',msg:`Set ${DAY_FULL[di]} to ${rest?'Rest day':p.name}.`};
+ }
+ if(op==='add_ex'){
+  const p=findPlanRef(a.plan),f=findExRef(a.ex);if(!p||!f)return null;
+  if(p.ex.some(x=>x.id===f.id))return{ok:0,nav:'plan',msg:`${f.n} is already in ${p.name}.`};
+  p.ex.push(cloneEx(f));return{ok:1,nav:'plan',msg:`Added ${f.n} to ${p.name}.`};
+ }
+ if(op==='remove_ex'){
+  const p=findPlanRef(a.plan),f=findExRef(a.ex,p.ex);if(!p||!f)return null;
+  p.ex=p.ex.filter(x=>x.id!==f.id);return{ok:1,nav:'plan',msg:`Removed ${f.n} from ${p.name}.`};
+ }
+ if(op==='edit_ex'){
+  const p=findPlanRef(a.plan),targets=a.ex==='all'?p.ex:[findExRef(a.ex,p.ex)].filter(Boolean);
+  if(!p||!targets.length)return null;
+  const notes=[];let capped=false;
+  for(const e of targets){
+   const ch=[];
+   if(a.sets!=null){const v=clamp(Math.round(+a.sets),1,5);if(!isNaN(v)){e.sets=v;ch.push(`${v} sets`)}}
+   if(a.reps!=null){const v=clamp(Math.round(+a.reps),5,20);if(!isNaN(v)){e.reps=v;ch.push(`${v} reps`)}}
+   if(a.mode&&MODE[a.mode]){e.mode=a.mode;ch.push(`${MODE[a.mode]} mode`)}
+   if(a.load!=null||a.delta!=null){
+    const raw=a.delta!=null?e.load+(+a.delta):(+a.load);
+    if(!isNaN(raw)){
+     const maxSafe=Math.min(exMax(e),e.load+2);
+     const next=clamp(Math.round(raw),1,raw>e.load?maxSafe:exMax(e));
+     if(raw>maxSafe)capped=true;
+     e.load=next;ch.push(fmtW(next));
+    }
+   }
+   if(ch.length)notes.push(`${e.n} -> ${ch.join(', ')}`);
+  }
+  if(!notes.length)return null;
+  return{ok:1,nav:'plan',msg:`Updated ${notes.join('; ')}.${capped?` (For safety, load increases are capped to +${S.prefs.w==='kg'?'1 kg':'2 lb'} at a time.)`:''}`};
+ }
+ if(op==='switch_program'){
+  const k=/sh|shoulder/i.test(String(a.program||''))?'sh':'knee';
+  switchProg(k);return{ok:1,nav:'plan',msg:`Switched to the ${P[k].prog} (${P[k].Name}) program.`};
+ }
+ if(op==='set_pref'){
+  const ch=[];
+  if(a.w==='lb'||a.w==='kg'){S.prefs.w=a.w;ch.push(`weight in ${a.w}`)}
+  if(a.l==='cm'||a.l==='in'){S.prefs.l=a.l;ch.push(`length in ${a.l}`)}
+  if(['system','light','dark'].includes(a.theme)){S.prefs.theme=a.theme;ch.push(`${a.theme} theme`)}
+  if(LANGS[a.lang]){S.prefs.lang=a.lang;ch.push(LANGS[a.lang])}
+  if(a.target!=null){const v=clamp(Math.round(+a.target),2,7);if(!isNaN(v)){S.target=v;ch.push(`weekly goal ${v} sessions`)}}
+  if(typeof a.remind==='boolean'){S.remind=a.remind;ch.push(`reminders ${a.remind?'on':'off'}`)}
+  if(!ch.length)return null;
+  return{ok:1,nav:'settings',msg:`Updated settings: ${ch.join(', ')}.`};
+ }
+ return null;
+}
+function execSamBatch(actions){
+ const snap=snapState(),msgs=[];let changed=false,nav='plan';
+ for(const a of actions){const r=runSamAction(a);if(r){msgs.push(r.msg);if(r.ok)changed=true;if(r.nav)nav=r.nav}}
+ if(changed){applyPrefs();syncActiveEx();loadEx();savePrefs();render();
+  const uid='u'+(++_undoSeq);SAM_UNDO.set(uid,snap);
+  return{changed:true,msgs,acts:[['undo','Undo change',uid],['go',nav==='settings'?'Open Settings':'Open Plan',nav]]}}
+ return{changed:false,msgs,acts:msgs.length?[['go','Open Plan','plan']]:[]}
+}
+function parseModelActions(raw){
+ const acts=[];const txt=raw.replace(/\[\[ACT:(\{[\s\S]*?\})\]\]/g,(_,j)=>{try{acts.push(JSON.parse(j))}catch(e){}return''}).trim();
+ return{txt,acts};
+}
+function directAction(q){
+ const n=norm(q),ql=q.toLowerCase(),lib=allLibFor(S.j);
+ // 1. Create plan (optionally with exercises listed in the same sentence)
+ const mkM=q.match(/\b(?:create|make|start|add)\s+(?:a\s+|me\s+a\s+)?(?:new\s+)?(?:(?:light|lite|heavy|easy|quick|custom|my)\s+)?plan\s+(?:called|named)\s+["']?([^"'.!?,]+?)(?:["']|\s+(?:with|using|from|copying|and\s+(?:put|add|include))\b|$)/i)
+  ||q.match(/\b(?:create|make)\s+(?:me\s+)?(?:a\s+)?((?:light|lite|heavy|easy|quick|recovery|mobility|strength)[^.!?]*?)\s+plan\b/i);
+ if(mkM){
+  const nm=mkM[1].trim().replace(/\b(a|an|my|new)\s+/i,'').trim();
+  const exs=lib.filter(e=>(EXALIAS[e.id]&&EXALIAS[e.id].test(qx(q)))||ql.includes(e.n.toLowerCase())).map(e=>e.id);
+  const copy=/\bcopy\b/i.test(n)&&!exs.length;
+  const acts=[{op:'create_plan',name:nm.replace(/\b\w/g,c=>c.toUpperCase()),copy,ex:exs}];
+  const di=dayIdxIn(q);if(di>=0&&/\b(put|assign|schedule|set|for|on)\b/i.test(n))acts.push({op:'assign_day',day:di,plan:nm});
+  const res=execSamBatch(acts);return{t:res.msgs.join(' '),acts:res.acts};
+ }
+ // 2. Rename plan
+ const rnM=q.match(/\brename\s+(?:(?:the\s+|my\s+)?(.+?)\s+)?plan\s+to\s+["']?([^"'.!?]+)["']?/i)||q.match(/\brename\s+["']?([^"']+?)["']?\s+to\s+["']?([^"'.!?]+)["']?/i);
+ if(rnM){const res=execSamBatch([{op:'rename_plan',plan:rnM[1]&&!/^(this|current|active|my)$/i.test(rnM[1].trim())?rnM[1].trim():undefined,name:rnM[2].trim()}]);if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
+ // 3. Delete plan
+ if(/\b(delete|remove)\b.*\bplan\b/i.test(n)){
+  const p=planIn(q);const res=execSamBatch([{op:'delete_plan',plan:p?p.id:undefined}]);
+  if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts};
+ }
+ // 4. Assign day of week
+ const di=dayIdxIn(q);
+ if(di>=0&&/\b(set|put|make|assign|schedule|change|switch)\b/i.test(n)){
+  const isRest=/\brest\b/i.test(n),p=isRest?null:planIn(q);
+  if(isRest||p){const res=execSamBatch([{op:'assign_day',day:di,plan:isRest?'rest':p.id}]);if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
+ }
+ // 5. Add exercise(s) to plan
+ if(/^\s*(?:please\s+|can you\s+|could you\s+)?(?:add|include|put)\b/i.test(n)&&!/\bplan\s+(?:called|named)\b/i.test(q)){
+  const found=lib.filter(e=>(EXALIAS[e.id]&&EXALIAS[e.id].test(qx(q)))||ql.includes(e.n.toLowerCase()));
+  if(found.length){const p=planIn(q);const res=execSamBatch(found.map(f=>({op:'add_ex',ex:f.id,plan:p?p.id:undefined})));if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
+ }
+ // 6. Remove exercise(s) from plan
+ if(/^\s*(?:please\s+|can you\s+|could you\s+)?(?:remove|delete|drop|take off)\b/i.test(n)&&!/\b(weight|load|lb|kg|by\s+\d)\b/i.test(n)){
+  const p=planIn(q)||activePlan(),found=p.ex.filter(e=>(EXALIAS[e.id]&&EXALIAS[e.id].test(qx(q)))||ql.includes(e.n.toLowerCase()));
+  if(found.length){const res=execSamBatch(found.map(f=>({op:'remove_ex',ex:f.id,plan:p.id})));if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
+ }
+ // 7. Edit exercise load / sets / reps / mode
+ if(/\b(set|change|make|update|increase|decrease|raise|lower|drop|bump|reduce)\b/i.test(n)&&/\b(load|weight|lb|kg|sets?|reps?|mode|steady|band|isokinetic|eccentric)\b/i.test(n)&&!/\b(should i|how (do|can|many|much)|is (this|it))\b/i.test(n)){
+  const p=planIn(q)||activePlan(),all=/\ball\b/i.test(n),ex=all?null:exIn(q,p.ex);
+  if(all||ex){
+   const a={op:'edit_ex',ex:all?'all':ex.id,plan:p.id};
+   const sM=n.match(/(\d+)\s*sets?\b/),rM=n.match(/(\d+)\s*reps?\b/),mM=n.match(/\b(steady|band|isokinetic|eccentric)\b/);
+   if(sM)a.sets=+sM[1];if(rM)a.reps=+rM[1];
+   if(mM)a.mode={steady:'steady',band:'band',isokinetic:'iso',eccentric:'ecc'}[mM[1]];
+   const dM=n.match(/\b(?:by|up|down)\s+(\d+(?:\.\d+)?)\s*(lb|kg)?\b/)||n.match(/\b(increase|raise|bump|lower|drop|decrease|reduce)\b.*?(\d+(?:\.\d+)?)\s*(lb|kg)?\b/);
+   const toM=n.match(/\bto\s+(\d+(?:\.\d+)?)\s*(lb|kg)?\b/);
+   const toLb=(v,u)=>u==='kg'||(!u&&S.prefs.w==='kg')?Math.round(v/0.4536):v;
+   if(toM){a.load=toLb(+toM[1],toM[2])}
+   else if(dM){const num=+(dM[1]&&/^\d/.test(dM[1])?dM[1]:dM[2]),u=dM[1]&&/^\d/.test(dM[1])?dM[2]:dM[3],neg=/\b(lower|drop|decrease|reduce|down)\b/i.test(n);a.delta=(neg?-1:1)*toLb(num,u)}
+   if(a.sets!=null||a.reps!=null||a.mode||a.load!=null||a.delta!=null){
+    const res=execSamBatch([a]);if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts};
+   }
+  }
+ }
+ // 8. Switch program
+ if(/\b(switch|change|go)\b.*\b(shoulder|knee)\b.*\b(program|plan|rehab)?\b/i.test(n)&&!/\b(plan called|mode)\b/i.test(n)){
+  const k=/\bshoulder\b/i.test(n)?'sh':'knee';
+  if(S.j!==k){const res=execSamBatch([{op:'switch_program',program:k}]);return{t:res.msgs.join(' '),acts:res.acts}}
+ }
+ // 9. App settings (theme, units, weekly goal, reminders)
+ const pf={op:'set_pref'};let hasPf=false;
+ if(/\b(switch|change|set|use|turn on|enable)\b/i.test(n)){
+  if(/\bdark\s*(mode|theme)?\b/i.test(n)){pf.theme='dark';hasPf=true}
+  else if(/\blight\s*(mode|theme)\b/i.test(n)){pf.theme='light';hasPf=true}
+  else if(/\bsystem\s*(mode|theme)\b/i.test(n)){pf.theme='system';hasPf=true}
+  if(/\b(kg|kilograms?|metric)\b/i.test(n)&&!/\b(load|weight|bump|drop|increase|decrease)\b/i.test(n)){pf.w='kg';hasPf=true}
+  if(/\b(lb|pounds?|imperial)\b/i.test(n)&&!/\b(load|weight|bump|drop|increase|decrease|unit|50|100)\b/i.test(n)){pf.w='lb';hasPf=true}
+  if(/\binches\b|\bin\s+units\b/i.test(n)){pf.l='in';hasPf=true}
+  if(/\b(cm|centimeters?|centimetres?)\b/i.test(n)){pf.l='cm';hasPf=true}
+  const gM=n.match(/\b(?:weekly\s+)?goal\s+(?:to\s+)?(\d+)\b/);if(gM){pf.target=+gM[1];hasPf=true}
+ }
+ if(/\breminders?\b/i.test(n)&&/\b(turn\s+off|disable|mute|stop|turn\s+on|enable)\b/i.test(n)){pf.remind=/\b(turn\s+on|enable)\b/i.test(n);hasPf=true}
+ if(hasPf){const res=execSamBatch([pf]);if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
+ return null;
+}
+
 /* Gemma: check support, download once, start the engine */
 const opfs=async()=>{try{return await navigator.storage.getDirectory()}catch(e){return null}};
 const canSave=d=>d&&window.FileSystemFileHandle&&'createWritable' in FileSystemFileHandle.prototype;
@@ -1191,8 +1373,8 @@ addEventListener('pagehide',()=>LS.set('samGemStarting',null));
 const hasNative=()=>Boolean(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.sam);
 const _samCB=new Map();let _samSeq=0;
 window.__samReply=(id,txt)=>{const fn=_samCB.get(id);if(fn){_samCB.delete(id);fn(txt||'')}};
-const nativeAsk=(sys,q)=>new Promise(ok=>{const id=++_samSeq;_samCB.set(id,ok);try{window.webkit.messageHandlers.sam.postMessage({id,sys,q})}catch(e){_samCB.delete(id);ok('')}});
-const lowMem=()=>isIOS||Boolean(navigator.deviceMemory&&navigator.deviceMemory<4);
+const nativeAsk=(sys,hist,q)=>new Promise(ok=>{const id=++_samSeq;_samCB.set(id,ok);try{window.webkit.messageHandlers.sam.postMessage({id,sys,hist,q})}catch(e){_samCB.delete(id);ok('')}});
+const lowMem=()=>isIOS||Boolean(navigator.deviceMemory&&navigator.deviceMemory<8);
 async function gmInit(){
  const g=++GM.gen;GM.started=true;
  if(hasNative()){GM.st='native';return}
@@ -1233,7 +1415,7 @@ async function gmLoad(model){
  const g=++GM.gen;GM.st='load';
  try{const{Engine}=await import(GM.lib);if(g!==GM.gen)return;
   LS.set('samGemStarting',String(Date.now()));
-  const eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:1024}});
+  const eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:2048}});
   LS.set('samGemStarting',null);
   if(g!==GM.gen){try{await eng.delete()}catch(_){}return}
   GM.eng=eng;LS.set('samGemOK','1');LS.set('samGemCrashed',null);GM.st='ready'}
@@ -1246,52 +1428,85 @@ function coach(){
  <header class="lt"><div class="row">${SAM_AV}<div><h1 style="font-size:26px">Sam</h1><p class="sub" id="samsub" style="font-size:14px">AI physio guide</p></div></div></header>
  <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${m.t?esc(m.t):'<span class="typing"><i></i><i></i><i></i></span>'}</div>${m.t&&m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<button data-a="${a[0]}" data-v="${esc(a[2])}">${esc(a[1])}</button>`).join('')}</div>`:''}`).join('')}</div>
  <div class="composer"><form class="inp" id="cmp"><input id="msgIn" placeholder="Ask Sam" aria-label="Ask Sam" autocomplete="off" ${CH.busy?'disabled':''}><button class="send" aria-label="Send" ${CH.busy?'disabled':''}>${ic('up')}</button></form></div>`;
- $('thread').onclick=e=>{const b=e.target.closest('.acts button');if(!b)return;if(b.dataset.a==='demo'){const x=exById(b.dataset.v);if(x)demoSheet(x)}else location.hash=b.dataset.v};
+ $('thread').onclick=e=>{const b=e.target.closest('.acts button');if(!b)return;
+  if(b.dataset.a==='demo'){const x=exById(b.dataset.v);if(x)demoSheet(x)}
+  else if(b.dataset.a==='undo'){const sn=SAM_UNDO.get(b.dataset.v);if(sn){SAM_UNDO.delete(b.dataset.v);restoreState(sn);for(const m of CH.msgs)if(m.acts)m.acts=m.acts.filter(x=>x[2]!==b.dataset.v);coach();toast('Change undone')}}
+  else location.hash=b.dataset.v};
  $('cmp').onsubmit=e=>{e.preventDefault();const v=$('msgIn').value.trim();if(v&&!CH.busy)ask(v)};
  if(!$('coach').hidden){$('main').scrollTop=1e6;requestAnimationFrame(()=>{if(!$('coach').hidden)$('main').scrollTop=1e6})}
 }
 const clean=t=>t.replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').replace(/^\s*[-•]\s+/gm,'').trim();
-/* Ask Sam uses Gemma 3 1B on all WebGPU devices: known rehab topics use the clinic notes so numbers stay exact,
-   and open questions go to the model with short facts, greedy decoding, and a number check. */
-const sysS=()=>`You are Sam, a friendly AI physiotherapy guide in the PortaRehab app. Your name is Sam. The patient is named ${S.profile.name}. When the patient says "you", they mean you, Sam. Speak to the patient as "you", and never call the patient Sam. You are not a physiotherapist and never diagnose. Answer in 2 or 3 short sentences of plain text. Use only the facts below, copy numbers exactly, and don't add rules or conditions that aren't written there. Never tell the patient to push through pain. If you're unsure, suggest asking their physio.`;
-const factsS=()=>{const d=D(),r=d.rom,p=d.pain;return`Facts about you (the patient):
-- You are in week ${d.wk} after ${d.progL}, in the ${d.phases[d.phase]} phase. ${d.phases[d.phase+1]} starts around week ${d.weeks[d.phase+1].split('–')[0]}, once your physio or surgeon clears you.
-- Your ${d.check.toLowerCase()} is ${r[r.length-1]} degrees now, up from ${r[r.length-3]} degrees 2 weeks ago. Your phase goal is ${d.goal} degrees.
-- Your average pain is ${p[p.length-1]} out of 10 this week, down from ${p[0]} in week 1.
-- Your exercises: ${d.ex.map(e=>`${e.n.toLowerCase()} at ${fmtW(e.load)}`).join(', ')}.
-- You have done ${sessWeek()} of ${S.target} sessions this week.
-- The device has a Stop button that releases the cable.`};
+const ctxText=()=>{
+ const d=D(),r=d.rom,p=d.pain,sched=S.sched[S.j];
+ const histDet=S.hist[S.j].slice(0,3).map((_,i)=>sessInfo(i)).filter(Boolean).map(fmtSess).join('\n  ');
+ const plansTx=S.plans[S.j].map(pl=>`${pl.name} [${pl.id}]${pl.id===activePlan().id?' (selected)':''}: ${pl.ex.length?pl.ex.map(e=>`${e.n} [${e.id}] ${e.sets}x${e.reps} @ ${fmtW(e.load)} ${MODE[e.mode]}`).join('; '):'empty'}`).join('\n  ');
+ const schedTx=WDAYS.map((w,i)=>{const pid=sched[i],pl=pid==='rest'?null:planById(S.j,pid);return`${w}:${pl?pl.name:'Rest'}`}).join(', ');
+ const libTx=allLibFor(S.j).map(e=>`${e.id}=${e.n}`).join(', ');
+ return `Patient: ${S.profile.name}, ${d.prog}, week ${d.wk}, phase ${d.phase+1}/5 (${d.phases[d.phase]}), next phase ${d.phases[d.phase+1]} at week ${d.weeks[d.phase+1].split('–')[0]}.
+Stats: ${d.check} ${r[7]}° (W1..W8: ${r.join(',')}; goal ${d.goal}°); avg pain ${p[7]}/10 (was ${p[0]}); ${sessWeek()}/${S.target} sessions this week (6-week streak); today ${S.done[4]?'done':'not done'}${S.why?`; goal: ${S.why}`:''}.
+Saved plans:\n  ${plansTx}
+Weekly schedule: ${schedTx}
+Exercise library IDs: ${libTx}
+Recent sessions:\n  ${histDet}
+Settings & device: units ${S.prefs.w}/${S.prefs.l}, theme ${S.prefs.theme}, lang ${S.prefs.lang}, reminders ${S.remind?S.remindAt:'off'}, ${unitCount()} unit(s) connected (max ${fmtW(maxLoad())}).
+App tabs: Home (today's workout, streak), Plan (saved plans, weekly schedule, add/remove/edit exercises), Form (Practice demo/camera/video + saved Videos), Progress (Strength/Range/Sessions charts, ROM check-in, History), Settings (Profile, Device pairing, Units, Language, Theme, Sharing).`;
+};
+const sysP=()=>`You are Sam, the AI physiotherapy guide in the PortaRehab app. The patient is ${S.profile.name}; when they say "you", they mean you, Sam. You are not a licensed physiotherapist and never diagnose or advise on medication.
+Style: 2 to 4 short plain-text sentences (under 90 words), warm and practical, no markdown. Copy numbers exactly from the live state and clinic notes below; never invent numbers. Never tell them to push through pain, and never raise load by more than ${S.prefs.w==='kg'?'1 kg':'2 lb'} at a time.
+App edits: when the user explicitly asks to edit plans, exercises, schedule, program or settings, emit one or more action tags at the end of your reply (each on its own line) using ONLY these exact JSON shapes:
+[[ACT:{"op":"create_plan","name":"...","copy":false,"ex":["id"]}]]
+[[ACT:{"op":"rename_plan","plan":"...","name":"..."}]]
+[[ACT:{"op":"delete_plan","plan":"..."}]]
+[[ACT:{"op":"assign_day","day":"Wednesday","plan":"Rest"}]]
+[[ACT:{"op":"add_ex","ex":"id","plan":"..."}]]
+[[ACT:{"op":"remove_ex","ex":"id","plan":"..."}]]
+[[ACT:{"op":"edit_ex","ex":"id","plan":"...","sets":3,"reps":10,"load":12,"mode":"iso"}]]
+[[ACT:{"op":"switch_program","program":"sh"}]]
+[[ACT:{"op":"set_pref","theme":"dark","w":"kg","l":"cm","target":5,"remind":true}]]
+Only include [[ACT:...]] when the user actually asks to make a change. Never emit actions on red-flag pain.`;
 const numsOK=(out,src)=>{const ok=new Set(src.match(/\d+(?:\.\d+)?/g)||[]);return(out.match(/\d+(?:\.\d+)?/g)||[]).every(n=>ok.has(n))};
 async function gmMaybeLost(e){
  if(!/device.*lost|mapAsync|Task failed|unmapped|disposed/i.test(String(e&&(e.message||e))))return;
  await gmDropConv();if(GM.eng)try{await GM.eng.delete()}catch(_){}
  GM.eng=null;GM.st='err';GM.err='The graphics connection was reset.'}
 async function ask(q){
+ const hist=CH.msgs.filter(x=>x.t&&!x.flag).slice(-4).map(x=>({role:x.me?'user':'assistant',content:x.t.length>260?x.t.slice(0,260)+'…':x.t}));
  const fl=RED.test(qx(q));CH.msgs.push({me:1,t:q,flag:fl});const m={t:'',flag:fl};CH.msgs.push(m);CH.busy=true;coach();
+ const bub=()=>$('thread')&&$('thread').querySelector(`[data-i="${CH.msgs.indexOf(m)}"]`);
  const notes=fl?[]:kbFor(q),fx=fl?null:fixedFor(q);
  m.acts=fl?[['go','Send report to physio','sharing']]:fx?fx.acts.map(a=>a[0]==='demo'&&!a[2]?['demo',a[1],D().ex[0].id]:a):actsFor(q,notes.flatMap(n=>n.acts||[]));
- const done=t=>{m.t=t;CH.busy=false;if(!$('coach').hidden){coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)}};
+ const done=(t,extraActs)=>{m.t=t;if(extraActs&&extraActs.length)m.acts=extraActs;CH.busy=false;if(!$('coach').hidden){coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)}};
  if(m.flag){setTimeout(()=>done(RED_T),500);return}
  /* Identity, medication, diagnosis and off-topic questions always get the app's fixed answers */
  if(fx){setTimeout(()=>done(fx.t),400);return}
- if(notes.length){setTimeout(()=>done(notes[0].t),400);return}
  const bad=o=>!clean(o)||/your name is sam|you are sam\b|you're sam\b/i.test(o);
- const sys=`${sysS()}\n\n${factsS()}`;
+ const sys=`${sysP()}\n\nLive app state:\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.slice(0,2).map(n=>'- '+n.t).join('\n')}`:''}`;
+ const finishModel=raw=>{
+  const {txt,acts}=parseModelActions(raw);
+  const res=acts.length?execSamBatch(acts):null;
+  const actTx=res&&res.msgs.length?res.msgs.join(' '):'';
+  const cleaned=clean(txt);
+  const finalTxt=cleaned&&!bad(cleaned)&&numsOK(cleaned,`${sys}\n${q}\n${actTx}`)?(res&&res.changed&&!cleaned.includes(actTx)?`${cleaned}\n\n${actTx}`:cleaned):actTx;
+  if(finalTxt)return done(finalTxt,res&&res.acts.length?res.acts:null);
+  const da=directAction(q);if(da)return done(da.t,da.acts);
+  return done(offline(q));
+ };
  if(hasNative()){
-  try{const out=await nativeAsk(sys,q);done(!bad(out)&&numsOK(out,`${sys}\n${q}`)?clean(out):offline(q))}
-  catch(e){done(offline(q))}
-  return}
- if(GM.st!=='ready'||!GM.eng){setTimeout(()=>done(offline(q)),600);return}
- let out='';
+  try{const out=await nativeAsk(sys,hist,q);return finishModel(out)}
+  catch(e){const da=directAction(q);return done(da?da.t:offline(q),da?da.acts:null)}
+ }
+ if(GM.st!=='ready'||!GM.eng){
+  const da=directAction(q);
+  setTimeout(()=>done(da?da.t:offline(q),da?da.acts:null),450);return;
+ }
+ let out='',conv;
  LS.set('samGemStarting',String(Date.now()));
  try{
-  const tc=GM.conv&&typeof GM.conv.getTokenCount==='function'?await GM.conv.getTokenCount():0;
-  if(!GM.conv||GM.convSys!==sys||tc>700||GM.turns>=4){await gmDropConv();GM.conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys}]},sessionConfig:{maxOutputTokens:120,samplerParams:{type:3}}});GM.convSys=sys}
-  for await(const ch of GM.conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text)out+=it.text}
-  const ok=!bad(out)&&numsOK(out,`${sys}\n${q}`);if(!ok)await gmDropConv();else GM.turns++;
-  done(ok?clean(out):offline(q))}
- catch(e){console.error('Gemma',e);await gmDropConv();await gmMaybeLost(e);done(offline(q))}
- finally{LS.set('samGemStarting',null)}
+  conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...hist]},sessionConfig:{maxOutputTokens:240}});
+  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b&&!out.includes('[[ACT:'))b.textContent=clean(out);if(!$('coach').hidden)$('main').scrollTop=1e6}}
+  finishModel(out)}
+ catch(e){console.error('Gemma',e);await gmMaybeLost(e);const da=directAction(q);done(da?da.t:offline(q),da?da.acts:null)}
+ finally{LS.set('samGemStarting',null);if(conv)try{await conv.delete()}catch(e){}}
 }
 
 
