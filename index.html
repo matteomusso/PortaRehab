@@ -421,12 +421,12 @@ function savePrefs(){
  LS.set('prSettings',JSON.stringify({profile:S.profile,account:S.account,devices:S.devices,notif:S.notif,remind:S.remind,remindAt:S.remindAt,prefs:S.prefs,share:{to:S.share.to,name:S.share.name,auto:S.share.auto,inc:S.share.inc},j:S.j,why:S.why,target:S.target,adapt:S.adapt,plans:S.plans,sched:S.sched,editPlan:S.editPlan,rom7}));
 }
 function loadPrefs(){
- try{const d=JSON.parse(LS.get('prSettings')||'null');if(!d)return;
+ try{const d=JSON.parse(LS.get('prSettings')||'null');if(!d||typeof d!=='object'||Array.isArray(d))return;
   if(d.profile&&typeof d.profile.name==='string')S.profile.name=d.profile.name.trim()||'Chris';
   if(d.profile&&typeof d.profile.clinic==='string')S.profile.clinic=d.profile.clinic.trim();
-  if(d.account&&typeof d.account.email==='string')S.account.email=d.account.email.trim()||'chris@example.com';
+  if(d.account&&typeof d.account.email==='string'){const em=d.account.email.trim();if(EMAIL.test(em))S.account.email=em}
   if(d.account&&typeof d.account.signedIn==='boolean')S.account.signedIn=d.account.signedIn;
-  if(Array.isArray(d.devices))S.devices=d.devices.filter(u=>u&&typeof u.name==='string').map((u,i)=>({id:u.id||'u'+i,name:u.name,bat:typeof u.bat==='number'?u.bat:80,fw:u.fw||'0.4.2',on:u.on!==false}));
+  if(Array.isArray(d.devices))S.devices=d.devices.filter(u=>u&&typeof u.name==='string').map((u,i)=>({id:typeof u.id==='string'&&u.id?u.id:'u'+i,name:u.name,bat:typeof u.bat==='number'&&Number.isFinite(u.bat)?clamp(Math.round(u.bat),0,100):80,fw:typeof u.fw==='string'&&u.fw?u.fw:'0.4.2',on:u.on!==false}));
   if(d.j==='knee'||d.j==='sh')S.j=d.j;
   if(typeof d.why==='string'||d.why===null)S.why=d.why;
   if(typeof d.target==='number'&&d.target>=2&&d.target<=7)S.target=d.target;
@@ -434,7 +434,7 @@ function loadPrefs(){
   if(d.plans&&d.plans.knee&&d.plans.sh){
    for(const k of['knee','sh']){
     if(Array.isArray(d.plans[k])&&d.plans[k].length){
-     const ps=d.plans[k].filter(p=>p&&typeof p==='object').map(p=>({id:String(p.id||('p'+Math.random().toString(36).slice(2,7))),name:String(p.name||'My plan').trim()||'My plan',ex:(Array.isArray(p.ex)?p.ex:[]).map(o=>{if(!o||typeof o!=='object')return null;const base=allLibFor(k).find(x=>x.id===o.id);if(!base)return null;const c=cloneEx(base);if(o.sets>=1&&o.sets<=5)c.sets=Math.round(o.sets);if(o.reps>=5&&o.reps<=20)c.reps=Math.round(o.reps);if(o.load>=1&&o.load<=150)c.load=Math.round(o.load);if(MODE[o.mode])c.mode=o.mode;return c}).filter(Boolean)}));
+     const ps=d.plans[k].filter(p=>p&&typeof p==='object').map(p=>({id:String(p.id||('p'+Math.random().toString(36).slice(2,7))),name:String(p.name||'My plan').trim()||'My plan',ex:(Array.isArray(p.ex)?p.ex:[]).map(o=>{if(!o||typeof o!=='object')return null;const base=allLibFor(k).find(x=>x.id===o.id);if(!base)return null;const c=cloneEx(base);if(typeof o.sets==='number'&&o.sets>=1&&o.sets<=5)c.sets=Math.round(o.sets);if(typeof o.reps==='number'&&o.reps>=5&&o.reps<=20)c.reps=Math.round(o.reps);if(typeof o.load==='number'&&o.load>=1&&o.load<=150)c.load=Math.round(o.load);if(typeof o.mode==='string'&&Object.hasOwn(MODE,o.mode))c.mode=o.mode;return c}).filter(Boolean)}));
      if(ps.length)S.plans[k]=ps;
     }
    }
@@ -446,8 +446,8 @@ function loadPrefs(){
   if(d.notif){if(typeof d.notif.streak==='boolean')S.notif.streak=d.notif.streak;if(typeof d.notif.report==='boolean')S.notif.report=d.notif.report}
   if(typeof d.remind==='boolean')S.remind=d.remind;
   if(typeof d.remindAt==='string'&&d.remindAt)S.remindAt=d.remindAt;
-  if(d.prefs){if(d.prefs.w==='lb'||d.prefs.w==='kg')S.prefs.w=d.prefs.w;if(d.prefs.l==='cm'||d.prefs.l==='in')S.prefs.l=d.prefs.l;if(LANGS[d.prefs.lang])S.prefs.lang=d.prefs.lang;if(['system','light','dark'].includes(d.prefs.theme))S.prefs.theme=d.prefs.theme}
-  if(d.share){if(typeof d.share.to==='string')S.share.to=d.share.to;if(typeof d.share.name==='string')S.share.name=d.share.name;if(typeof d.share.auto==='boolean')S.share.auto=d.share.auto;if(d.share.inc)Object.keys(S.share.inc).forEach(k=>{if(typeof d.share.inc[k]==='boolean')S.share.inc[k]=d.share.inc[k]})}
+  if(d.prefs){if(d.prefs.w==='lb'||d.prefs.w==='kg')S.prefs.w=d.prefs.w;if(d.prefs.l==='cm'||d.prefs.l==='in')S.prefs.l=d.prefs.l;if(typeof d.prefs.lang==='string'&&Object.hasOwn(LANGS,d.prefs.lang))S.prefs.lang=d.prefs.lang;if(['system','light','dark'].includes(d.prefs.theme))S.prefs.theme=d.prefs.theme}
+  if(d.share){if(typeof d.share.to==='string'){const em=d.share.to.trim();if(EMAIL.test(em))S.share.to=em}if(typeof d.share.name==='string')S.share.name=d.share.name;if(typeof d.share.auto==='boolean')S.share.auto=d.share.auto;if(d.share.inc)Object.keys(S.share.inc).forEach(k=>{if(typeof d.share.inc[k]==='boolean')S.share.inc[k]=d.share.inc[k]})}
  }catch(e){}
 }
 /* ---------- Exercise demos: looping animated figures ---------- */
@@ -1201,20 +1201,23 @@ function findPlanRef(ref){if(!ref)return activePlan();const rl=String(ref).trim(
 function findExRef(ref,pool){if(!ref)return null;const list=pool||allLibFor(S.j),rl=String(ref).trim().toLowerCase();return list.find(e=>e.id===rl||e.n.toLowerCase()===rl)||exIn(String(ref),list)}
 const OP_MAP={new_plan:'create_plan',add_plan:'create_plan',make_plan:'create_plan',add_exercise:'add_ex',remove_exercise:'remove_ex',delete_exercise:'remove_ex',edit_exercise:'edit_ex',update_ex:'edit_ex',update_exercise:'edit_ex',schedule_day:'assign_day',set_day:'assign_day',set_prefs:'set_pref',update_pref:'set_pref'};
 const MODE_MAP={steady:'steady',band:'band',iso:'iso',isokinetic:'iso',ecc:'ecc',eccentric:'ecc'};
+const numArg=v=>v!==''&&v!==null&&v!==undefined&&typeof v!=='boolean'&&Number.isFinite(Number(v))?Number(v):NaN;
 function applyExPatch(e,patch,forceLb){
  if(!patch||typeof patch!=='object')return{ch:[],capped:false};
  const ch=[];let capped=false;
- if(patch.sets!=null){const v=clamp(Math.round(+patch.sets),1,5);if(!isNaN(v)){e.sets=v;ch.push(`${v} sets`)}}
- if(patch.reps!=null){const v=clamp(Math.round(+patch.reps),5,20);if(!isNaN(v)){e.reps=v;ch.push(`${v} reps`)}}
- const mk=patch.mode&&MODE_MAP[String(patch.mode).toLowerCase()];
+ if(patch.sets!=null){const n=numArg(patch.sets);if(!isNaN(n)){const v=clamp(Math.round(n),1,5);e.sets=v;ch.push(`${v} sets`)}}
+ if(patch.reps!=null){const n=numArg(patch.reps);if(!isNaN(n)){const v=clamp(Math.round(n),5,20);e.reps=v;ch.push(`${v} reps`)}}
+ const mKey=patch.mode&&String(patch.mode).toLowerCase();
+ const mk=mKey&&Object.hasOwn(MODE_MAP,mKey)?MODE_MAP[mKey]:null;
  if(mk){e.mode=mk;ch.push(`${MODE[mk]} mode`)}
  if(patch.load!=null||patch.delta!=null){
   const toLb=v=>(!forceLb&&patch.unit!=='lb'&&(patch.unit==='kg'||S.prefs.w==='kg'))?Math.round(v/0.4536):v;
-  const raw=patch.delta!=null?e.load+toLb(+patch.delta):toLb(+patch.load);
+  const rawArg=patch.delta!=null?numArg(patch.delta):numArg(patch.load);
+  const raw=isNaN(rawArg)?NaN:(patch.delta!=null?e.load+toLb(rawArg):toLb(rawArg));
   if(!isNaN(raw)){
    const maxSafe=Math.min(exMax(e),e.load+2);
    const next=clamp(Math.round(raw),1,raw>e.load?maxSafe:exMax(e));
-   if(raw>maxSafe)capped=true;
+   if(raw>e.load+2&&exMax(e)>e.load)capped=true;
    e.load=next;ch.push(fmtW(next));
   }
  }
@@ -1274,7 +1277,7 @@ function runSamAction(a){
   return{ok:1,nav:'plan',msg:`Deleted "${p.name}".`};
  }
  if(op==='assign_day'){
-  const di=typeof a.day==='number'?a.day:exactDayIdx(a.day);if(di<0||di>6)return null;
+  const di=Number.isInteger(a.day)?a.day:exactDayIdx(a.day);if(di<0||di>6)return null;
   const rest=/^rest/i.test(String(planRef||''));const p=rest?null:findPlanRef(planRef);
   if(!rest&&!p)return null;
   S.sched[S.j][di]=rest?'rest':p.id;if(p)S.editPlan[S.j]=p.id;
@@ -1324,7 +1327,9 @@ function runSamAction(a){
   return{ok:1,nav:'plan',msg:`Updated ${notes.join('; ')}.${capped?` (For safety, load increases are capped to +${S.prefs.w==='kg'?'1 kg':'2 lb'} at a time.)`:''}`};
  }
  if(op==='switch_program'){
-  const k=/sh|shoulder/i.test(String(a.program||a.prog||''))?'sh':'knee';
+  const ps=String(a.program||a.prog||'');
+  const k=/sh|shoulder/i.test(ps)?'sh':/kn|knee/i.test(ps)?'knee':null;
+  if(!k||S.j===k)return null;
   switchProg(k);return{ok:1,nav:'plan',msg:`Switched to the ${P[k].prog} (${P[k].Name}) program.`};
  }
  if(op==='set_pref'){
@@ -1332,8 +1337,8 @@ function runSamAction(a){
   if(a.w==='lb'||a.w==='kg'){S.prefs.w=a.w;ch.push(`weight in ${a.w}`)}
   if(a.l==='cm'||a.l==='in'){S.prefs.l=a.l;ch.push(`length in ${a.l}`)}
   if(['system','light','dark'].includes(a.theme)){S.prefs.theme=a.theme;ch.push(`${a.theme} theme`)}
-  if(LANGS[a.lang]){S.prefs.lang=a.lang;ch.push(LANGS[a.lang])}
-  if(a.target!=null){const v=clamp(Math.round(+a.target),2,7);if(!isNaN(v)){S.target=v;ch.push(`weekly goal ${v} sessions`)}}
+  if(typeof a.lang==='string'&&Object.hasOwn(LANGS,a.lang)){S.prefs.lang=a.lang;ch.push(LANGS[a.lang])}
+  if(a.target!=null){const n=numArg(a.target);if(!isNaN(n)){const v=clamp(Math.round(n),2,7);S.target=v;ch.push(`weekly goal ${v} sessions`)}}
   if(typeof a.remind==='boolean'){S.remind=a.remind;ch.push(`reminders ${a.remind?'on':'off'}`)}
   if(!ch.length)return null;
   return{ok:1,nav:'settings',msg:`Updated settings: ${ch.join(', ')}.`};
@@ -1374,7 +1379,7 @@ function tryParseAct(s){
  try{const o=JSON.parse(fix);if(o&&typeof o==='object'&&(o.op||o.action||o.type))return o}catch(e){}
  return null;
 }
-const ACT_KW=/\b(act|action|op|create_plan|new_plan|add_plan|make_plan|rename_plan|delete_plan|assign_day|schedule_day|add_ex|add_exercise|remove_ex|remove_exercise|edit_ex|edit_exercise|switch_program|set_pref|set_prefs)\b|["'](?:op|action|type)["']\s*:/i;
+const ACT_KW=/\b(create_plan|new_plan|add_plan|make_plan|rename_plan|delete_plan|assign_day|schedule_day|add_ex|add_exercise|remove_ex|remove_exercise|edit_ex|edit_exercise|switch_program|set_pref|set_prefs)\b|["'](?:op|action|type)["']\s*:/i;
 function stripActionNoise(t){
  let s=String(t||'').replace(/```[\s\S]*?```/g,m=>ACT_KW.test(m)?'':m);
  let out='',i=0;
@@ -1394,9 +1399,9 @@ function stripActionNoise(t){
   out+=s[i++];
  }
  return out
-  .replace(/\[\[\s*act(?:ion)?\b[^\n]*?(?:\]\]+|\}\}+|$)/gi,'')
-  .replace(/\{\{\s*act(?:ion)?\b[^\n]*?(?:\}\}+|\]\]+|$)/gi,'')
-  .replace(/[\[\{]\s*act(?:ion)?\s*[:=][^\n]*?(?:\]\]+|\}\}+|[\]\}]+$|$)/gi,'')
+  .replace(/\[\[\s*act(?:ion)?\b[\s\S]*?(?:\]\]+|\}\}+|$)/gi,'')
+  .replace(/\{\{\s*act(?:ion)?\b[\s\S]*?(?:\}\}+|\]\]+|$)/gi,'')
+  .replace(/[\[\{]\s*act(?:ion)?\s*[:=][\s\S]*?(?:\]\]+|\}\}+|[\]\}]+$|$)/gi,'')
   .replace(/(\[\[|\{\{)[\s\S]*?(?:\}\}+|\]\]+|\[\}|\{\]|$)/g,m=>m.length<=6||ACT_KW.test(m)||/[{}\[\]]/.test(m.slice(2,-2))?'':m)
   .replace(/\{\s*["']?(?:op|action|type)["']?\s*:[\s\S]*$/gi,'')
   .replace(/\s*\[(?:kn|sh|p)-[a-z0-9]+\]/gi,'')
@@ -1541,7 +1546,7 @@ addEventListener('pagehide',()=>LS.set('samGemStarting',null));
 const hasNative=()=>Boolean(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.sam);
 const _samCB=new Map();let _samSeq=0;
 window.__samReply=(id,txt)=>{const fn=_samCB.get(id);if(fn){_samCB.delete(id);fn(txt||'')}};
-const nativeAsk=(sys,hist,q)=>new Promise(ok=>{const id=++_samSeq;_samCB.set(id,ok);try{window.webkit.messageHandlers.sam.postMessage({id,sys,hist,q})}catch(e){_samCB.delete(id);ok('')}});
+const nativeAsk=(sys,hist,q)=>new Promise(ok=>{const id=++_samSeq;const tm=setTimeout(()=>{if(_samCB.delete(id))ok('')},45000);_samCB.set(id,txt=>{clearTimeout(tm);ok(txt)});try{window.webkit.messageHandlers.sam.postMessage({id,sys,hist,q})}catch(e){clearTimeout(tm);_samCB.delete(id);ok('')}});
 const lowMem=()=>isIOS||Boolean(navigator.deviceMemory&&navigator.deviceMemory<8);
 async function gmInit(){
  const g=++GM.gen;GM.started=true;
@@ -1594,11 +1599,11 @@ const SAM_AV='<span class="av" style="background:var(--brand);color:#fff" aria-h
 function coach(){
  $('coach').innerHTML=`
  <header class="lt"><div class="row">${SAM_AV}<div><h1 style="font-size:26px">Sam</h1><p class="sub" id="samsub" style="font-size:14px">${esc(GM.sub)}</p></div></div></header>
- <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${m.t?esc(m.t):'<span class="typing"><i></i><i></i><i></i></span>'}</div>${m.t&&m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<button data-a="${a[0]}" data-v="${esc(a[2])}">${esc(a[1])}</button>`).join('')}</div>`:''}`).join('')}</div>
+ <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${(m.t||m._vis)?esc(m.t||m._vis):'<span class="typing"><i></i><i></i><i></i></span>'}</div>${m.t&&m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<button data-a="${a[0]}" data-v="${esc(a[2])}">${esc(a[1])}</button>`).join('')}</div>`:''}`).join('')}</div>
  <div class="composer"><form class="inp" id="cmp"><input id="msgIn" placeholder="Ask Sam" aria-label="Ask Sam" autocomplete="off" ${CH.busy?'disabled':''}><button class="send" aria-label="Send" ${CH.busy?'disabled':''}>${ic('up')}</button></form></div>`;
  $('thread').onclick=e=>{const b=e.target.closest('.acts button');if(!b)return;
   if(b.dataset.a==='demo'){const x=exById(b.dataset.v);if(x)demoSheet(x)}
-  else if(b.dataset.a==='undo'){const sn=SAM_UNDO.get(b.dataset.v);if(sn){SAM_UNDO.delete(b.dataset.v);restoreState(sn);for(const m of CH.msgs)if(m.acts)m.acts=m.acts.filter(x=>x[2]!==b.dataset.v);coach();toast('Change undone')}}
+  else if(b.dataset.a==='undo'){if(CH.busy)return;const sn=SAM_UNDO.get(b.dataset.v);if(sn){SAM_UNDO.delete(b.dataset.v);restoreState(sn);for(const m of CH.msgs)if(m.acts)m.acts=m.acts.filter(x=>x[2]!==b.dataset.v);coach();toast('Change undone')}}
   else location.hash=b.dataset.v};
  $('cmp').onsubmit=e=>{e.preventDefault();const v=$('msgIn').value.trim();if(v&&!CH.busy)ask(v)};
  if(!$('coach').hidden){$('main').scrollTop=1e6;requestAnimationFrame(()=>{if(!$('coach').hidden)$('main').scrollTop=1e6})}
@@ -1649,7 +1654,7 @@ async function ask(q){
  const bub=()=>$('thread')&&$('thread').querySelector(`[data-i="${CH.msgs.indexOf(m)}"]`);
  const notes=fl?[]:kbFor(q),fx=fl?null:fixedFor(q);
  m.acts=fl?[['go','Send report to physio','sharing']]:fx?fx.acts.map(a=>a[0]==='demo'&&!a[2]?['demo',a[1],D().ex[0].id]:a):actsFor(q,notes.flatMap(n=>n.acts||[]));
- const done=(t,extraActs)=>{m.t=t;if(extraActs&&extraActs.length)m.acts=extraActs;CH.busy=false;if(!$('coach').hidden){coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)}};
+ const done=(t,extraActs)=>{delete m._vis;m.t=t;if(extraActs&&extraActs.length)m.acts=extraActs;CH.busy=false;if(!$('coach').hidden){coach();setTimeout(()=>$('msgIn')&&$('msgIn').focus({preventScroll:true}),0)}};
  if(m.flag){setTimeout(()=>done(RED_T),500);return}
  /* Identity, medication, diagnosis and off-topic questions always get the app's fixed answers */
  if(fx){setTimeout(()=>done(fx.t),400);return}
@@ -1680,7 +1685,7 @@ async function ask(q){
  LS.set('samGemStarting',String(Date.now()));
  try{
   conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...hist]},sessionConfig:{maxOutputTokens:240}});
-  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b)b.textContent=streamVis(out);if(!$('coach').hidden)$('main').scrollTop=1e6}}
+  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;m._vis=streamVis(out);const b=bub();if(b)b.textContent=m._vis;if(!$('coach').hidden)$('main').scrollTop=1e6}}
   finishModel(out)}
  catch(e){console.error('Gemma',e);await gmMaybeLost(e);const da=directAction(q);done(da?da.t:offline(q),da?da.acts:null)}
  finally{LS.set('samGemStarting',null);if(conv)try{await conv.delete()}catch(e){}}
@@ -1788,7 +1793,7 @@ function feat(P,E){
  if(E.st==='rest'||!E.hh)E.hh=E.hh?Math.max(E.hh*.9995,dr/2):dr/2;
  m.valg=vg;m.shift=Math.abs(mh[0]-mid(P[27],P[28])[0])/hw;m.drop=100*clamp(1-dr/2/(E.hh||1),0,1)/.4;m.j=mid(P[25],P[26]);return m}
 
-function mkEng(id,view,cb){return{id,view,c:FX[id].v[view],st:'rest',n:0,good:0,b:null,r:null,side:null,arm:null,mv:{L:0,R:0},pw:{},lt:null,v:null,p:0,p0:null,m:null,cb}}
+function mkEng(id,view,cb){const f=FX[id]||FX.sq;return{id,view,c:f.v[view]||Object.values(f.v)[0],st:'rest',n:0,good:0,b:null,r:null,side:null,arm:null,mv:{L:0,R:0},pw:{},lt:null,v:null,p:0,p0:null,m:null,cb}}
 /* Rep counter: progress p runs 0 (start position) to 1 (target). The start level p0 is learned from
    your own resting position, so a knee that rests a little bent still counts. A rep starts when p
    rises TUNE.up above p0, and ends when p falls back to within TUNE.dn of the way down from its peak.
@@ -1859,7 +1864,7 @@ function simPose(id,view,e,f,dev){
  return{P,props,cab:dev?cab:null}}
 
 /* sim timeline: up 2 s, hold 1 s, lower 3 s, rest 1.2 s, faults per rep */
-const simFaults=(id,view)=>{const c=FX[id].v[view];return[...c.live,...c.rep].map(x=>x[0])};
+const simFaults=(id,view)=>{const f=FX[id]||FX.sq,c=f.v[view]||Object.values(f.v)[0];return[...c.live,...c.rep].map(x=>x[0])};
 function mkTL(id,view,mist,reps){return{id,view,mist,reps:reps||[]}}
 function tlRep(T,i){while(T.reps.length<=i){const n=T.reps.length,fl=simFaults(T.id,T.view);T.reps.push(n===0||!T.mist||Math.random()>.45?[]:[fl[Math.floor(Math.random()*fl.length)]])}return T.reps[i]}
 function tlLen(f){return 2+(f.includes('hold')?.25:1)+(f.includes('fast')?.8:3)+1.2}
@@ -1917,15 +1922,24 @@ function audioCtx(){
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return null;
  if(!VO.ctx)try{VO.ctx=new AC()}catch(e){return null}
- if(VO.ctx.state==='suspended')VO.ctx.resume().catch(()=>{});
+ if(VO.ctx.state!=='running')VO.ctx.resume().catch(()=>{});
  return VO.ctx;
+}
+function fetchBytes(url){
+ const xhr=()=>new Promise((ok,no)=>{
+  try{const x=new XMLHttpRequest();x.open('GET',url,true);x.responseType='arraybuffer';
+   x.onload=()=>((x.status===200||x.status===0)&&x.response)?ok(x.response):no(new Error(x.status));
+   x.onerror=()=>no(new Error('xhr'));x.send()}catch(e){no(e)}
+ });
+ if(location.protocol==='file:')return xhr();
+ return fetch(url).then(r=>{if(!r.ok){const e=new Error(r.status);e.http=true;throw e}return r.arrayBuffer()}).catch(e=>{if(e&&e.http)throw e;return xhr()});
 }
 function loadCueClip(txt){
  const slug=cueSlug(txt),ctx=audioCtx();
  if(!slug||!ctx||VO.miss.has(slug))return Promise.resolve(null);
  if(VO.buf.has(slug))return Promise.resolve(VO.buf.get(slug));
  if(VO.pend.has(slug))return VO.pend.get(slug);
- const p=fetch(`audio/${slug}.mp3`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+ const p=fetchBytes(`audio/${slug}.mp3`)
   .then(ab=>ctx.decodeAudioData(ab))
   .then(buf=>{VO.buf.set(slug,buf);VO.pend.delete(slug);return buf})
   .catch(()=>{VO.miss.add(slug);VO.pend.delete(slug);return null});
@@ -1942,6 +1956,7 @@ function playCueClip(txt){
  if(!slug||!ctx||VO.miss.has(slug))return false;
  const buf=VO.buf.get(slug);
  if(!buf){loadCueClip(txt);return false}
+ if(ctx.state!=='running')return false;
  if(VO.src){try{VO.src.onended=null;VO.src.stop()}catch(e){}VO.src=null}
  try{
   const src=ctx.createBufferSource();
@@ -1982,7 +1997,7 @@ function speakNow(txt){
  go();
 }
 function say(txt,force){
- const now=performance.now();clearTimeout(VO.tm);VO.tm=0;
+ const now=performance.now();clearTimeout(VO.tm);clearTimeout(VO.rtm);VO.tm=VO.rtm=0;
  if(force||now-VO.at>=2500)return speakNow(txt);
  VO.tm=setTimeout(()=>{VO.tm=0;speakNow(txt)},2500-(now-VO.at));
 }
@@ -2087,7 +2102,7 @@ function FormRun(o){
   else if(R.vid&&R.vid.readyState>=2&&R.vid.videoWidth>0){const vw=R.vid.videoWidth,vh=R.vid.videoHeight,sc=Math.max(CVW/vw,CVH/vh),w=vw*sc,h=vh*sc;
    x.save();if(R.mirror){x.translate(CVW,0);x.scale(-1,1)}x.drawImage(R.vid,(CVW-w)/2,(CVH-h)/2,w,h);x.restore();
    const vt=R.vid.currentTime;
-   if(vt>0&&vt===R.lastVT){P=R.lastP;dup=true}
+   if(vt===R.lastVT){P=R.lastP;dup=true}
    else{R.lastVT=vt;
     /* Run the model on the whole camera frame (not the cropped, mirrored preview), then map the
        landmarks onto the preview. Parts of you outside the preview crop are still seen. */
@@ -2107,19 +2122,35 @@ function FormRun(o){
  R.end=()=>new Promise(done=>{R.stop=true;cancelAnimationFrame(R.raf);R.stopSrc();stopVoice();if(R.wl){R.wl.release().catch(()=>{});R.wl=null}
   const thumb=(()=>{try{const c=document.createElement('canvas');c.width=90;c.height=120;c.getContext('2d').drawImage(o.cv,0,0,90,120);return c.toDataURL('image/jpeg',.6)}catch(e){return ''}})();
   const meta={dur:R.mr?(performance.now()-R.rs)/1000:R.now(),log:R.log,res:R.res,thumb};
-  if(!R.mr||R.mr.state==='inactive')return done({...meta,blob:null});
-  R.mr.onstop=()=>done({...meta,blob:new Blob(R.chunks,{type:RECM.split(';')[0]})});try{R.mr.stop()}catch(e){done({...meta,blob:null})}});
+  const stopRecTracks=()=>{if(R.mr&&R.mr.stream)try{R.mr.stream.getTracks().forEach(t=>t.stop())}catch(e){}};
+  if(!R.mr||R.mr.state==='inactive'){stopRecTracks();return done({...meta,blob:null})}
+  let settled=false;const fin=blob=>{if(settled)return;settled=true;clearTimeout(tm);stopRecTracks();R.chunks=[];done({...meta,blob})};
+  const tm=setTimeout(()=>fin(null),1500);
+  R.mr.onstop=()=>fin(new Blob(R.chunks,{type:RECM.split(';')[0]}));try{R.mr.stop()}catch(e){fin(null)}});
  return R}
 
 /* ---------- Form videos: stored on the phone, auto-deleted ---------- */
-const VD={list:[],db:null,keep:+LS.get('pr-keep')||14,ready:false};
+const rawKeep=+LS.get('pr-keep');
+const VD={list:[],db:null,keep:[7,14,30].includes(rawKeep)?rawKeep:14,ready:false};
 const idbReq=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const validThumb=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)?s:'';
+function validVideo(v){
+ if(!v||typeof v!=='object'||typeof v.id!=='string'||!v.id||typeof v.date!=='number'||!Number.isFinite(v.date)||typeof v.dur!=='number'||!Number.isFinite(v.dur)||v.dur<0)return null;
+ const log=Array.isArray(v.log)?v.log.filter(c=>c&&typeof c==='object'&&typeof c.t==='number'&&Number.isFinite(c.t)&&c.t>=0&&typeof c.txt==='string').map(c=>({t:c.t,txt:c.txt,ok:!!c.ok,ex:typeof c.ex==='string'?c.ex:''})):[];
+ const res=Array.isArray(v.res)?v.res.map(Boolean):[];
+ const sample=v.sample&&typeof v.sample==='object'&&typeof v.sample.id==='string'&&exById(v.sample.id)?v.sample:undefined;
+ return{id:v.id,kind:v.kind==='session'?'session':'practice',title:typeof v.title==='string'&&v.title?v.title:'Form video',date:v.date,dur:v.dur,log,res,thumb:validThumb(v.thumb),keep:!!v.keep,blob:v.blob instanceof Blob?v.blob:null,mime:typeof v.mime==='string'?v.mime:'',sample};
+}
 async function vdbInit(){
  try{const r=indexedDB.open('portarehab-form',1);r.onupgradeneeded=()=>r.result.createObjectStore('v',{keyPath:'id'});VD.db=await idbReq(r);
-  const all=await idbReq(VD.db.transaction('v').objectStore('v').getAll());VD.list=all;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){VD.db=null}
+  VD.db.onversionchange=()=>{try{VD.db.close()}catch(e){}VD.db=null};
+  const all=(await idbReq(VD.db.transaction('v').objectStore('v').getAll())).map(validVideo).filter(Boolean);
+  const pre=VD.list.filter(x=>!x.sample&&!all.some(a=>a.id===x.id));
+  VD.list=[...all,...pre];pre.forEach(vput);
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){VD.db=null}
  if(!VD.list.some(v=>v.sample))VD.list.push(...seedVideos());VD.ready=true;purge();if(!$('form').hidden)form()}
-const vput=v=>{if(VD.db&&!v.sample)try{VD.db.transaction('v','readwrite').objectStore('v').put(v)}catch(e){}};
-const vdel=v=>{VD.list=VD.list.filter(x=>x!==v);if(VD.db&&!v.sample)try{VD.db.transaction('v','readwrite').objectStore('v').delete(v.id)}catch(e){}};
+const vput=v=>{if(VD.db&&!v.sample)try{const tx=VD.db.transaction('v','readwrite');tx.onerror=()=>{};tx.objectStore('v').put(v)}catch(e){}};
+const vdel=v=>{VD.list=VD.list.filter(x=>x!==v);if(VD.db&&!v.sample)try{const tx=VD.db.transaction('v','readwrite');tx.onerror=()=>{};tx.objectStore('v').delete(v.id)}catch(e){}};
 const expires=v=>v.date+VD.keep*864e5;
 function purge(){for(const v of[...VD.list])if(!v.keep&&expires(v)<Date.now())vdel(v)}
 const DAY=864e5,fmtD=t=>new Date(t).toLocaleDateString('en-CA',{month:'short',day:'numeric'}),fmtDT=t=>new Date(t).toLocaleString('en-CA',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
@@ -2130,17 +2161,17 @@ function seedVideos(){
  return[mk('sq','side',[[],['lean'],[],['short'],[],['heel']],1,'practice','Cable squat to box'),mk('kx','side',[[],[],['fast'],[],['thigh'],[],[]],3,'session','Knee session: seated knee extension'),mk('er','front',[[],['abd'],[],[],['shrug']],VD.keep-2,'practice','External rotation at side')]}
 
 /* ---------- Form tab: practise any exercise, and saved videos ---------- */
-const FM={seg:'practice',pr:null,mist:true,voice:true,rec:true,src:'demo',view:{}};
+const FM={seg:'practice',pr:null,stopping:false,mist:true,voice:true,rec:true,src:'demo',view:{}};
 MP.subs.add(()=>{const p=$('pStat');if(p&&FM.pr)p.textContent=prStat()});
 function form(){
- const n=VD.list.length,grp=(k)=>P_BASE[k].map(e=>`<li><button class="exrow" data-px="${e.id}"><span class="thumb">${glyph(e,40)}</span><span class="t" style="flex:1"><b>${e.n}</b><span class="dt">${views(e.id).map(v=>VIEWN[v]).join(' or ')}</span></span>${ic('chev','','chev')}</button></li>`).join('');
+ const n=VD.list.length,grp=(k)=>P_BASE[k].map(e=>`<li><button class="exrow" data-px="${e.id}"><span class="thumb">${glyph(e,40)}</span><span class="t" style="flex:1"><b>${esc(e.n)}</b><span class="dt">${views(e.id).map(v=>VIEWN[v]).join(' or ')}</span></span>${ic('chev','','chev')}</button></li>`).join('');
  $('form').innerHTML=`<header class="lt"><h1>Form</h1></header>
  <div class="seg" id="fSeg" role="group" aria-label="Form section" style="margin-top:10px"><button data-s="practice" aria-pressed="${FM.seg==='practice'}">Practice</button><button data-s="videos" aria-pressed="${FM.seg==='videos'}">Videos${n?` (${n})`:''}</button></div>
  ${FM.seg==='practice'?`
  <h3 class="sh" style="margin-top:16px">Knee</h3><ul class="list fx">${grp('knee')}</ul>
  <h3 class="sh">Shoulder</h3><ul class="list fx">${grp('sh')}</ul>`:`
  <div class="card" style="padding:12px 16px;margin-top:14px"><b style="font-weight:500">Keep videos for</b><div class="seg" id="kSeg" style="margin-top:8px">${[7,14,30].map(d=>`<button data-k="${d}" aria-pressed="${VD.keep===d}">${d} days</button>`).join('')}</div></div>
- ${n?`<ul class="list" id="vList">${VD.list.slice().sort((a,b)=>b.date-a.date).map(v=>{const g=v.res.filter(Boolean).length,left=Math.ceil((expires(v)-Date.now())/DAY);return `<li><button class="exrow" data-v="${esc(v.id)}"><span class="vth">${v.thumb?`<img src="${v.thumb}" alt="">`:glyph(exById(v.sample?v.sample.id:'kx'),40)}<i>${mmss(v.dur)}</i></span><span class="t" style="flex:1"><b>${esc(v.title)}</b><span>${fmtDT(v.date)}</span><span class="one">${v.res.length?`${g} of ${v.res.length} reps good`:'No reps counted'} · ${v.keep?'Kept':left<=2?`<em style="color:var(--amb)">Deletes in ${left} day${left===1?'':'s'}</em>`:`Deletes ${fmtD(expires(v))}`}</span></span>${ic('chev','','chev')}</button></li>`}).join('')}</ul>`:`<div class="empty"><p class="sub">No videos yet.</p></div>`}`}`;
+ ${n?`<ul class="list" id="vList">${VD.list.slice().sort((a,b)=>b.date-a.date).map(v=>{const g=v.res.filter(Boolean).length,left=Math.ceil((expires(v)-Date.now())/DAY);return `<li><button class="exrow" data-v="${esc(v.id)}"><span class="vth">${v.thumb?`<img src="${esc(v.thumb)}" alt="">`:glyph(exById(v.sample?v.sample.id:'kx'),40)}<i>${mmss(v.dur)}</i></span><span class="t" style="flex:1"><b>${esc(v.title)}</b><span>${fmtDT(v.date)}</span><span class="one">${v.res.length?`${g} of ${v.res.length} reps good`:'No reps counted'} · ${v.keep?'Kept':left<=2?`<em style="color:var(--amb)">Deletes in ${left} day${left===1?'':'s'}</em>`:`Deletes ${fmtD(expires(v))}`}</span></span>${ic('chev','','chev')}</button></li>`}).join('')}</ul>`:`<div class="empty"><p class="sub">No videos yet.</p></div>`}`}`;
  $('fSeg').onclick=e=>{const b=e.target.closest('button');if(b){FM.seg=b.dataset.s;form()}};
  if($('kSeg'))$('kSeg').onclick=e=>{const b=e.target.closest('button');if(b){VD.keep=+b.dataset.k;LS.set('pr-keep',VD.keep);purge();form()}};
  $('form').querySelectorAll('[data-px]').forEach(b=>b.onclick=()=>openPrac(b.dataset.px));
@@ -2151,13 +2182,13 @@ function prStat(){const r=FM.pr;if(!r)return FM.src==='demo'?'Demo camera: a sim
  return r.note||(r.src==='demo'?'Demo camera running.':MP.st==='ready'?MP.msg:MP.msg||'Starting camera…')}
 function openPrac(id){pid=id;$('prac').hidden=false;pracUI();$('pGo').focus({preventScroll:true})}
 function pracUI(){
- const e=exById(pid),v=FM.view[pid]||views(pid)[0],run=FM.pr,E=run&&run.E;
+ const e=exById(pid),v=FM.view[pid]||views(pid)[0],run=FM.pr,E=run&&run.E,fx=FX[pid]||FX.sq;
  $('pTitle').textContent=e.n;$('pSub').textContent=`${VIEWN[v]} · Practice`;
- $('pPlace').textContent=FX[pid].place;
+ $('pPlace').textContent=fx.place;
  $('pVw').innerHTML=views(pid).length>1?views(pid).map(x=>`<button data-vw="${x}" aria-pressed="${v===x}">${VIEWN[x]}</button>`).join(''):'';$('pVw').hidden=views(pid).length<2;
  for(const b of $('pSrc').children)b.setAttribute('aria-pressed',b.dataset.src===FM.src);
  $('pMist').checked=FM.mist;$('pVoice').checked=FM.voice;$('pRec').checked=FM.rec;$('pMistR').hidden=FM.src!=='demo';
- $('pN').textContent=E?E.n:0;$('pG').textContent=E?E.good:0;$('pA').textContent=E&&E.m&&E.v!=null?Math.round(E.v)+(E.c.u||'°'):'–';$('pAL').textContent=FX[pid].v[v].lbl;
+ $('pN').textContent=E?E.n:0;$('pG').textContent=E?E.good:0;$('pA').textContent=E&&E.m&&E.v!=null?Math.round(E.v)+(E.c.u||'°'):'–';$('pAL').textContent=(fx.v[v]||Object.values(fx.v)[0]).lbl;
  const last=E&&E.last;$('pChk').innerHTML=checksOf(pid,v).map(([k,cue])=>{const st=!last?'':last.k.includes(k)?'bad':'ok';return `<li class="${st}"><i></i>${esc(cue)}</li>`}).join('');
  $('pGo').innerHTML=ic(run?'stopsq':'play');$('pGo').setAttribute('aria-label',run?'Stop':'Start');$('pGo').classList.toggle('on',!!run);
  $('pStat').textContent=prStat();
@@ -2167,21 +2198,22 @@ function pracUI(){
 $('pVw').onclick=e=>{const b=e.target.closest('button');if(b&&!FM.pr){FM.view[pid]=b.dataset.vw;pracUI()}};
 $('pSrc').onclick=e=>{const b=e.target.closest('button');if(!b||FM.pr)return;FM.src=b.dataset.src;if(FM.src==='file'){$('pFile').value='';$('pFile').click()}else if(FM.src==='cam')loadMP();pracUI()};
 $('pFile').onchange=()=>{if($('pFile').files[0]){loadMP();pracStart()}else{FM.src='demo';pracUI()}};
-$('pMist').onchange=e=>{FM.mist=e.target.checked};$('pVoice').onchange=e=>{FM.voice=e.target.checked};$('pRec').onchange=e=>{FM.rec=e.target.checked};
+$('pMist').onchange=e=>{FM.mist=e.target.checked};$('pVoice').onchange=e=>{FM.voice=e.target.checked;if(!FM.voice)stopVoice()};$('pRec').onchange=e=>{FM.rec=e.target.checked};
 function pracStart(){
- if(FM.pr)return;clearInterval(FM.tick);
+ if(FM.pr||FM.stopping)return;clearInterval(FM.tick);
  if(FM.src==='file'&&!$('pFile').files[0]){$('pFile').click();return}
  unlockVoice();const v=FM.view[pid]||views(pid)[0];
  FM.pr=FormRun({cv:$('pCv'),id:pid,view:v,src:FM.src,file:$('pFile').files[0],mist:FM.mist,voice:FM.voice,rec:FM.rec,dev:false,onRep:pracUI,onStat:pracUI,onEnd:()=>pracStop()});
  FM.pr.start();FM.tick=setInterval(()=>{if(FM.pr){const E=FM.pr.E;$('pA').textContent=E.m&&E.v!=null?Math.round(E.v)+(E.c.u||'°'):'–'}},200);pracUI()}
-async function pracStop(){const r=FM.pr;if(!r)return;FM.pr=null;clearInterval(FM.tick);const out=await r.end();
- if(r.rec&&(out.blob||r.src==='demo')&&out.dur>3)saveVideo(r,out,'practice',exById(r.id).n);pracUI();
- if(r.rec&&out.dur>3)$('pStat').textContent=out.blob?'Saved to Form > Videos.':'Saved the cue log to Form > Videos. This browser can’t record video.'}
+async function pracStop(){const r=FM.pr;if(!r||FM.stopping)return;FM.stopping=true;FM.pr=null;clearInterval(FM.tick);
+ const out=await r.end();FM.stopping=false;
+ if(r.rec&&(out.blob||r.src==='demo')&&out.dur>3)saveVideo(r,out,'practice',exById(r.id).n);
+ if(!$('prac').hidden){pracUI();if(r.rec&&out.dur>3)$('pStat').textContent=out.blob?'Saved to Form > Videos.':'Saved the cue log to Form > Videos. This browser can’t record video.'}}
 $('pGo').onclick=()=>FM.pr?pracStop():pracStart();
 $('pClose').onclick=()=>{pracStop();$('prac').hidden=true;form()};
 $('pHelp').onclick=()=>demoSheet(exById(pid));
 function saveVideo(r,out,kind,title){
- const v={id:'v'+Date.now(),kind,title,date:Date.now(),dur:out.dur,log:out.log,res:out.res,thumb:out.thumb,keep:false,blob:out.blob,mime:out.blob?out.blob.type:''};
+ const v={id:'v'+Date.now()+Math.random().toString(36).slice(2,5),kind,title,date:Date.now(),dur:out.dur,log:out.log,res:out.res,thumb:out.thumb,keep:false,blob:out.blob,mime:out.blob?out.blob.type:''};
  if(!out.blob&&r.src==='demo'&&!r.simE)v.sample={id:r.id,view:r.view,reps:r.T.reps.slice(),dev:false};
  VD.list.push(v);vput(v);if(!$('form').hidden)form();return v}
 
@@ -2189,13 +2221,13 @@ function saveVideo(r,out,kind,title){
 let VP=null;
 function stopVP(){if(VP){VP.stop=1;cancelAnimationFrame(VP.raf);if(VP.url)URL.revokeObjectURL(VP.url);VP=null}}
 function videoSheet(v){
- if(!v)return;const g=v.res.filter(Boolean).length,can=!!v.blob,dur=v.dur||1;
+ stopVP();if(!v)return;const g=v.res.filter(Boolean).length,can=!!v.blob,dur=v.dur||1;
  sheet(`<div class="vp"><div class="vpbox">${can?`<video id="vpV" playsinline preload="metadata"></video>`:v.sample?`<canvas id="vpC" width="${CVW}" height="${CVH}"></canvas>`:`<div class="empty"><p class="sub" style="color:#c9c3dd">This browser couldn't record video. The cue log is below.</p></div>`}</div>
-  <div class="vbar"><button class="vpp" id="vpP" aria-label="Play">${ic('play')}</button><div class="mk" id="vpT" role="slider" tabindex="0" aria-label="Video position" aria-valuemin="0" aria-valuemax="${Math.round(v.dur)}">${v.log.map(c=>`<b class="${c.ok?'g':'r'}" style="left:${(c.t/dur*100).toFixed(2)}%"></b>`).join('')}<i id="vpK"></i></div><span class="vtime num" id="vpTm">0:00 / ${mmss(v.dur)}</span></div></div>
+  <div class="vbar"><button class="vpp" id="vpP" aria-label="Play">${ic('play')}</button><div class="mk" id="vpT" role="slider" tabindex="0" aria-label="Video position" aria-valuemin="0" aria-valuemax="${Math.round(v.dur)}">${v.log.map(c=>`<b class="${c.ok?'g':'r'}" style="left:${(Number(c.t)/dur*100).toFixed(2)}%"></b>`).join('')}<i id="vpK"></i></div><span class="vtime num" id="vpTm">0:00 / ${mmss(v.dur)}</span></div></div>
  <h2 style="margin-top:14px">${esc(v.title)}</h2><p class="sub" style="font-size:14px;margin-top:4px">${fmtDT(v.date)} · ${mmss(v.dur)} · ${v.res.length?`${g} of ${v.res.length} reps good`:'no reps counted'}</p>
  <label class="sw" style="margin-top:8px"><span class="t"><b style="font-weight:500">Keep this video</b><span>${v.keep?'Won’t be deleted automatically':`Deletes automatically on ${fmtD(expires(v))}`}</span></span><input type="checkbox" id="vpKeep" ${v.keep?'checked':''}></label>
  <h3 style="margin:12px 0 4px">Marked moments</h3>
- <ul class="list cues" id="vpL">${v.log.length?v.log.map((c,i)=>`<li><button data-t="${c.t}" class="exrow"><span class="num tm">${mmss(c.t)}</span><i class="${c.ok?'g':'r'}"></i><span class="t" style="flex:1"><b>${esc(c.txt)}</b>${v.kind==='session'?`<span>${esc(c.ex)}</span>`:''}</span></button></li>`).join(''):'<li><span class="sub">No cues in this video.</span></li>'}</ul>
+ <ul class="list cues" id="vpL">${v.log.length?v.log.map((c,i)=>`<li><button data-t="${esc(c.t)}" class="exrow"><span class="num tm">${mmss(c.t)}</span><i class="${c.ok?'g':'r'}"></i><span class="t" style="flex:1"><b>${esc(c.txt)}</b>${v.kind==='session'?`<span>${esc(c.ex)}</span>`:''}</span></button></li>`).join(''):'<li><span class="sub">No cues in this video.</span></li>'}</ul>
  <div style="display:grid;gap:8px;margin-top:14px"><button class="btn tint" id="vpSave">${ic('down','width:20px;height:20px')}Save to Photos</button><button class="btn pri" id="vpSend">${ic('mail','width:20px;height:20px')}Send to physio</button></div>
  <p class="fn" id="vpMsg" style="min-height:18px"></p>
  <button class="btn" id="vpDel" style="color:var(--red);margin-top:2px">Delete video</button>`,stopVP);
@@ -2237,16 +2269,16 @@ function physioVideoSheet(v){
  $('pvC').onclick=()=>videoSheet(v)}
 
 /* ---------- Session: form check toggle ---------- */
-const FS={on:false,src:'demo',voice:true,rec:true,run:null,res:{},rk:null,rf:[],asked:false};
+const FS={on:false,src:'demo',voice:true,rec:true,run:null,stopping:false,res:{},rk:null,rf:[],asked:false};
 function fsSimE(){const e=S.rest>0?0:S.ph===0?ease(S.pt/DUR[0]):S.ph===1?1:1-ease(S.pt/DUR[2]),k=S.e*1e4+S.set*100+S.rep;
  if(k!==FS.rk){FS.rk=k;const fl=simFaults(cur().id,views(cur().id)[0]).filter(q=>q!=='fast'&&q!=='hold');FS.rf=(S.rep===0&&S.set===0)||Math.random()>.3?[]:[fl[Math.floor(Math.random()*fl.length)]]}
  return{e,f:FS.rf,t:S.t}}
-function fsStart(){if(FS.run||!hasFX(cur().id))return;unlockVoice();FS.res[cur().id]=[];
+function fsStart(){if(FS.run||FS.stopping||!hasFX(cur().id))return;unlockVoice();FS.res[cur().id]=[];S.fr0=0;
  FS.run=FormRun({cv:$('rCv'),id:cur().id,src:FS.src,voice:FS.voice,rec:FS.rec,dev:true,simE:FS.src==='demo'?fsSimE:null,paused:()=>FS.src==='demo'&&!S.run,
   onRep:r=>{(FS.res[cur().id]=FS.res[cur().id]||[]).push(r.ok);if(!r.ok)slog('form',`Rep ${S.rep+1}, set ${S.set+1}: ${(r.f||[]).join(', ')||'form flagged'}`);syncRun()},onCue:(t,ok)=>{if(!ok)slog('cue',`Cue: ${t}`,0);FS.cueT=performance.now()+1800;$('rCue').textContent=t;$('rCue').className='cue '+(ok?'ok':'bad')},
   onStat:()=>{const r=FS.run;$('rCamSt').textContent=r&&r.note?r.note:r&&r.src==='demo'?'Demo camera, synced to the unit. Turn on the camera from a phone browser.':MP.st==='ready'?'Camera on. Video stays on this phone.':'Starting camera…';if(r&&r.src==='demo'&&FS.src!=='demo'){FS.src='demo';r.simE=fsSimE}}});
  FS.run.start()}
-async function fsEnd(){const r=FS.run;if(!r)return null;FS.run=null;const out=await r.end();
+async function fsEnd(){const r=FS.run;if(!r||FS.stopping)return null;FS.stopping=true;FS.run=null;const out=await r.end();FS.stopping=false;
  if(r.rec&&out.dur>3&&(out.blob||out.log.length)){const d=D(),nEx=new Set(out.log.map(c=>c.ex)).size||1;
   return saveVideo(r,out,'session',`${d.Name} session: ${nEx} exercise${nEx>1?'s':''}`)}return null}
 function fsSync(){const on=FS.on&&hasFX(cur().id);if(!on)FS.on=false;$('run').classList.toggle('fc',on);$('rCamBox').hidden=!on;$('fcT').checked=on;if(!on)$('rCue').className='cue'}
@@ -2257,10 +2289,10 @@ function fcSheet(){const e=cur();if(!hasFX(e.id))return;const was=S.run;if(was)p
  <div class="seg" id="fcSrc" style="margin:4px 0 10px">${[['cam','Use camera'],['demo','Demo camera']].map(([k,l])=>`<button data-k="${k}" aria-pressed="${FS.src===k}">${l}</button>`).join('')}</div>
  <div class="card" style="padding:2px 16px"><label class="sw"><span class="t"><b style="font-weight:500">Spoken cues</b><span>Short cues, at most one every 2.5 seconds</span></span><input type="checkbox" id="fcV" ${FS.voice?'checked':''}></label>
  <label class="sw"><span class="t"><b style="font-weight:500">Record session</b><span>Saved in Form, deleted after ${VD.keep} days</span></span><input type="checkbox" id="fcR" ${FS.rec?'checked':''}></label></div>
- <button class="btn pri" id="fcGo">Turn on form check</button>`,()=>{if(!FS.run)FS.on=false;fsSync();if(was)play()});
+ <button class="btn pri" id="fcGo">Turn on form check</button>`,()=>{if(!FS.run)FS.on=false;fsSync();if(was&&!$('run').hidden)play()});
  $('fcSrc').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;FS.src=b.dataset.k;if(FS.src==='cam')loadMP();
   for(const x of $('fcSrc').children)x.setAttribute('aria-pressed',x.dataset.k===FS.src)};
- $('fcV').onchange=ev=>{FS.voice=ev.target.checked};$('fcR').onchange=ev=>{FS.rec=ev.target.checked};$('fcGo').onclick=()=>{FS.on=true;fsStart();closeSheet()}}
+ $('fcV').onchange=ev=>{FS.voice=ev.target.checked;if(!FS.voice)stopVoice()};$('fcR').onchange=ev=>{FS.rec=ev.target.checked};$('fcGo').onclick=()=>{FS.on=true;fsStart();closeSheet()}}
 
 /* ---------- Routing ---------- */
 const VIEWS={today,plan,form,progress,coach,settings};
@@ -2268,7 +2300,7 @@ function render(){for(const[id,fn]of Object.entries(VIEWS))if(!$(id).hidden)fn()
 function route(){
  const h=location.hash.slice(1),v=h==='sharing'?'settings':['today','plan','form','progress','coach','settings','session'].includes(h)?h:'today';
  if(v==='session'){if($('run').hidden){$('run').hidden=false;fsSync();syncRun();$('rPlay').focus({preventScroll:true})}return}
- if(!$('run').hidden){pause();$('run').hidden=true;if(FS.run)fsEnd();FS.on=false}if(!$('prac').hidden&&v!=='form'){pracStop();$('prac').hidden=true}
+ if(!$('run').hidden){pause();$('run').hidden=true;if(FS.run)fsEnd();FS.on=false;if(!$('scrim').hidden){onClose=null;closeSheet()}}if(!$('prac').hidden&&v!=='form'){pracStop();$('prac').hidden=true}
  for(const s of document.querySelectorAll('main>section'))s.hidden=s.id!==v;
  for(const a of $('tabs').querySelectorAll('a')){if(a.getAttribute('href')==='#'+v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  render();

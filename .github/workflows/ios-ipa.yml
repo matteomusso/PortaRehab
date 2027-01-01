@@ -7,6 +7,7 @@ on:
     paths:
       - 'index.html'
       - 'mp/**'
+      - 'audio/**'
       - '.github/workflows/ios-ipa.yml'
 
 jobs:
@@ -24,6 +25,7 @@ jobs:
           mkdir -p ios-app/PortaRehab/Web ios-app/PortaRehab/Assets.xcassets/AppIcon.appiconset
           cp index.html ios-app/PortaRehab/Web/
           cp -r mp ios-app/PortaRehab/Web/
+          cp -r audio ios-app/PortaRehab/Web/
 
           cat << 'EOF' > ios-app/PortaRehab/Assets.xcassets/Contents.json
           { "info": { "author": "xcode", "version": 1 } }
@@ -60,12 +62,15 @@ jobs:
           cat << 'EOF' > ios-app/PortaRehab/AppDelegate.swift
           import UIKit
           import WebKit
+          import AVFoundation
           import LiteRTLM
 
           @main
           class AppDelegate: UIResponder, UIApplicationDelegate {
               var window: UIWindow?
               func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+                  try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.mixWithOthers, .duckOthers])
+                  try? AVAudioSession.sharedInstance().setActive(true)
                   window = UIWindow(frame: UIScreen.main.bounds)
                   window?.rootViewController = ViewController()
                   window?.makeKeyAndVisible()
@@ -137,7 +142,10 @@ jobs:
               private let modelName = "gemma-4-E2B-it-gpu.litertlm"
               private let modelURLString = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-gpu.litertlm"
               private let minBytes: Int64 = 1_500_000_000
+              private let gpuStartKey = "samGpuStarting"
+              private let gpuFailKey = "samGpuFailed"
               private var engine: Engine?
+              private var asking = false
 
               private func appSupportDir() throws -> URL {
                   try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -166,17 +174,32 @@ jobs:
                       }
                       onStatus("Starting AI on iPhone…")
                       let cacheDir = fm.urls(for: .cachesDirectory, in: .userDomainMask).first?.path
-                      do {
-                          let gpuEng = Engine(engineConfig: try EngineConfig(modelPath: dst.path, backend: .gpu, maxNumTokens: 2048, cacheDir: cacheDir))
-                          try await gpuEng.initialize()
-                          engine = gpuEng
-                          onStatus("On-device AI ready (GPU)")
-                      } catch {
+                      let ud = UserDefaults.standard
+                      if ud.bool(forKey: gpuStartKey) {
+                          ud.set(true, forKey: gpuFailKey)
+                          ud.removeObject(forKey: gpuStartKey)
+                      }
+                      var loaded: Engine? = nil
+                      var modeLabel = "CPU"
+                      if !ud.bool(forKey: gpuFailKey) {
+                          ud.set(true, forKey: gpuStartKey)
+                          do {
+                              let gpuEng = Engine(engineConfig: try EngineConfig(modelPath: dst.path, backend: .gpu, maxNumTokens: 2048, cacheDir: cacheDir))
+                              try await gpuEng.initialize()
+                              loaded = gpuEng
+                              modeLabel = "GPU"
+                          } catch {
+                              ud.set(true, forKey: gpuFailKey)
+                          }
+                          ud.removeObject(forKey: gpuStartKey)
+                      }
+                      if loaded == nil {
                           let cpuEng = Engine(engineConfig: try EngineConfig(modelPath: dst.path, backend: .cpu(), maxNumTokens: 2048, cacheDir: cacheDir))
                           try await cpuEng.initialize()
-                          engine = cpuEng
-                          onStatus("On-device AI ready (CPU)")
+                          loaded = cpuEng
                       }
+                      self.engine = loaded
+                      onStatus("On-device AI ready (\(modeLabel))")
                   } catch {
                       let msg = String(error.localizedDescription.prefix(50))
                       onStatus("AI failed: \(msg)")
@@ -185,9 +208,20 @@ jobs:
               }
 
               func ask(sys: String, hist: [(String, String)], q: String) async -> String {
-                  guard let eng = engine else { return "" }
+                  guard let eng = engine, !asking else { return "" }
+                  asking = true
+                  defer { asking = false }
                   do {
-                      let initMsgs = hist.map { Message($0.1, role: $0.0 == "user" ? .user : .model) }
+                      var initMsgs: [Message] = []
+                      var wantUser = true
+                      for (role, text) in hist {
+                          let isUser = (role == "user")
+                          if isUser == wantUser {
+                              initMsgs.append(Message(text, role: isUser ? .user : .model))
+                              wantUser.toggle()
+                          }
+                      }
+                      if !wantUser, initMsgs.last != nil { initMsgs.removeLast() }
                       let cfg = ConversationConfig(
                           systemMessage: Message(sys, role: .system),
                           initialMessages: initMsgs,
@@ -260,7 +294,7 @@ jobs:
                       let data = (try? JSONSerialization.data(withJSONObject: [out])) ?? Data("[\"\"]".utf8)
                       let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
                       await MainActor.run {
-                          self.webView.evaluateJavaScript("window.__samReply(\(id), \(json)[0])", completionHandler: nil)
+                          self.webView.evaluateJavaScript("window.__samReply && window.__samReply(\(id), \(json)[0])", completionHandler: nil)
                       }
                   }
               }
@@ -283,9 +317,9 @@ jobs:
               <key>CFBundleName</key>
               <string>PortaRehab</string>
               <key>CFBundleShortVersionString</key>
-              <string>4.05</string>
+              <string>4.06</string>
               <key>CFBundleVersion</key>
-              <string>405</string>
+              <string>406</string>
               <key>NSCameraUsageDescription</key>
               <string>PortaRehab uses the camera for on-device exercise form checking.</string>
               <key>UILaunchScreen</key>
@@ -336,6 +370,7 @@ jobs:
           xcodebuild -project PortaRehab.xcodeproj -scheme PortaRehab -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
           test -f build/Build/Products/Release-iphoneos/PortaRehab.app/Web/index.html
           test -f build/Build/Products/Release-iphoneos/PortaRehab.app/Web/mp/pose_landmarker_full.task
+          test -f build/Build/Products/Release-iphoneos/PortaRehab.app/Web/audio/good.mp3
           mkdir -p Payload
           cp -r build/Build/Products/Release-iphoneos/PortaRehab.app Payload/
           zip -r ../PortaRehab.ipa Payload
