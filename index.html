@@ -1903,16 +1903,69 @@ function drawOverlay(x,P,E,run){
 }
 
 /* ---------- Form check: voice ---------- */
-const VO={at:-1e9,u:null,tm:0,rtm:0};
+const VO={at:-1e9,u:null,tm:0,rtm:0,ctx:null,src:null,buf:new Map(),pend:new Map(),miss:new Set(),pre:false};
+const cueSlug=t=>String(t||'').toLowerCase().replace(/['\u2019]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+function allCueTexts(){
+ const s=new Set(['Good','Slower so it counts']);
+ for(const f of Object.values(FX))for(const v of Object.values(f.v)){
+  for(const x of v.live)s.add(x[1]);
+  for(const x of v.rep)s.add(x[1]);
+ }
+ return [...s];
+}
+function audioCtx(){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return null;
+ if(!VO.ctx)try{VO.ctx=new AC()}catch(e){return null}
+ if(VO.ctx.state==='suspended')VO.ctx.resume().catch(()=>{});
+ return VO.ctx;
+}
+function loadCueClip(txt){
+ const slug=cueSlug(txt),ctx=audioCtx();
+ if(!slug||!ctx||VO.miss.has(slug))return Promise.resolve(null);
+ if(VO.buf.has(slug))return Promise.resolve(VO.buf.get(slug));
+ if(VO.pend.has(slug))return VO.pend.get(slug);
+ const p=fetch(`audio/${slug}.mp3`).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+  .then(ab=>ctx.decodeAudioData(ab))
+  .then(buf=>{VO.buf.set(slug,buf);VO.pend.delete(slug);return buf})
+  .catch(()=>{VO.miss.add(slug);VO.pend.delete(slug);return null});
+ VO.pend.set(slug,p);
+ return p;
+}
+function preloadCues(){
+ if(VO.pre||!audioCtx())return;
+ VO.pre=true;
+ for(const txt of allCueTexts())loadCueClip(txt);
+}
+function playCueClip(txt){
+ const slug=cueSlug(txt),ctx=audioCtx();
+ if(!slug||!ctx||VO.miss.has(slug))return false;
+ const buf=VO.buf.get(slug);
+ if(!buf){loadCueClip(txt);return false}
+ if(VO.src){try{VO.src.onended=null;VO.src.stop()}catch(e){}VO.src=null}
+ try{
+  const src=ctx.createBufferSource();
+  src.buffer=buf;src.connect(ctx.destination);
+  src.onended=()=>{if(VO.src===src)VO.src=null};
+  VO.src=src;VO.at=performance.now();
+  src.start(0);
+  return true;
+ }catch(e){return false}
+}
 function pickVoice(){
- const vs=speechSynthesis.getVoices();
- return vs.find(v=>v.localService&&v.default&&/^en/i.test(v.lang))
-  ||vs.find(v=>v.localService&&/^en/i.test(v.lang))
-  ||vs.find(v=>/^en/i.test(v.lang))||null;
+ const vs=speechSynthesis.getVoices(),en=vs.filter(v=>/^en/i.test(v.lang));
+ return en.find(v=>/natural|online|aria|jenny|ava|samantha|siri|google us english/i.test(v.name))
+  ||en.find(v=>v.localService&&v.default)
+  ||en.find(v=>v.localService)
+  ||en[0]||null;
 }
 function speakNow(txt){
- if(!('speechSynthesis' in window))return;
  clearTimeout(VO.rtm);VO.rtm=0;
+ if(playCueClip(txt)){
+  if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}
+  return;
+ }
+ if(!('speechSynthesis' in window))return;
  const ss=speechSynthesis,now=performance.now();
  const go=()=>{
   const u=new SpeechSynthesisUtterance(txt),v=pickVoice();
@@ -1934,12 +1987,18 @@ function say(txt,force){
  VO.tm=setTimeout(()=>{VO.tm=0;speakNow(txt)},2500-(now-VO.at));
 }
 function unlockVoice(){
+ const ctx=audioCtx();
+ if(ctx){
+  try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
+  preloadCues();
+ }
  if(!('speechSynthesis' in window))return;
  try{const ss=speechSynthesis;ss.getVoices();if(ss.paused)ss.resume();
   const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}catch(e){}
 }
 function stopVoice(){
  clearTimeout(VO.tm);clearTimeout(VO.rtm);VO.tm=VO.rtm=0;VO.u=null;
+ if(VO.src){try{VO.src.onended=null;VO.src.stop()}catch(e){}VO.src=null}
  if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}
 }
 
