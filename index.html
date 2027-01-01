@@ -1045,7 +1045,9 @@ function deviceSheet(){
    Downloaded once and stored locally; nothing leaves the device. Built-in clinic notes + chat actions work immediately while loading or offline. */
 const UA=navigator.userAgent,isIPad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isIOS=isIPad||/iPhone|iPod/.test(UA);
 const G4={name:'Gemma 4',urls:['https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-gpu.litertlm'],file:'gemma-4-E2B-it-gpu.litertlm',size:2341e6};
-const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:G4,url:G4.urls[0],file:G4.file,size:G4.size,st:'check',got:0,tot:0,err:'',eng:null,conv:null,convSys:null,turns:0,gen:0,started:false};
+const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:G4,url:G4.urls[0],file:G4.file,size:G4.size,st:'check',got:0,tot:0,err:'',eng:null,conv:null,convSys:null,turns:0,gen:0,started:false,sub:'AI physio guide'};
+const setSamSub=t=>{GM.sub=t||'AI physio guide';const el=$('samsub');if(el)el.textContent=GM.sub};
+window.__samStatus=setSamSub;
 const CH={msgs:[],busy:false};
 const SAM_UNDO=new Map();let _undoSeq=0;
 /* ---------- Sam's brain: fixed safety replies, the patient's data, a small rehab knowledge base, actions ----------
@@ -1379,19 +1381,19 @@ async function gmInit(){
  const g=++GM.gen;GM.started=true;
  if(hasNative()){GM.st='native';return}
  if(LS.get('samGemStarting')){LS.set('samGemStarting',null);LS.set('samGemOK',null);LS.set('samGemCrashed','1')}
- try{if(!navigator.gpu||!(await navigator.gpu.requestAdapter()))throw 0}catch(e){if(g===GM.gen)GM.st='nogpu';return}
+ try{if(!navigator.gpu||!(await navigator.gpu.requestAdapter()))throw 0}catch(e){if(g===GM.gen){GM.st='nogpu';setSamSub('AI physio guide · built-in')}return}
  if(g!==GM.gen)return;
- if(lowMem()&&!LS.get('samGemOK')){GM.st='phone';return}
- if(LS.get('samGemCrashed')){GM.st='crashed';return}
+ if(lowMem()&&!LS.get('samGemOK')){GM.st='phone';setSamSub('AI physio guide · built-in');return}
+ if(LS.get('samGemCrashed')){GM.st='crashed';setSamSub('AI physio guide · built-in');return}
  const f=await gmCached();if(g!==GM.gen)return;if(f)return gmLoad(f);
- const d=await opfs();if(g!==GM.gen)return;if(!canSave(d)){GM.st='nostore';return}
- try{const r=await fetch(GM.url,{method:'HEAD'});if(!r.ok)throw 0;if(g!==GM.gen)return;return gmDownload()}catch(e){if(g===GM.gen)GM.st='blocked'}}
+ const d=await opfs();if(g!==GM.gen)return;if(!canSave(d)){GM.st='nostore';setSamSub('AI physio guide · built-in');return}
+ try{const r=await fetch(GM.url,{method:'HEAD'});if(!r.ok)throw 0;if(g!==GM.gen)return;return gmDownload()}catch(e){if(g===GM.gen){GM.st='blocked';setSamSub('AI physio guide · offline')}}}
 async function gmDownload(){
  if(GM.st==='dl'||GM.st==='load')return;
  const d=await opfs();GM.err='';
  if(!canSave(d)){GM.st='nostore';return}
- const g=++GM.gen;GM.st='dl';GM.got=0;GM.tot=GM.size;
- let wl=null;
+ const g=++GM.gen;GM.st='dl';GM.got=0;GM.tot=GM.size;setSamSub('Downloading AI: 0%');
+ let wl=null,lastUi=0;
  try{
   try{if(navigator.wakeLock)wl=await navigator.wakeLock.request('screen')}catch(e){}
   await gmRmFiles(d);if(g!==GM.gen)return;
@@ -1402,30 +1404,30 @@ async function gmDownload(){
   try{for(const u of GM.m.urls){
     const r=await fetch(u);if(!r.ok)throw new Error(`the download failed (error ${r.status})`);
     if(GM.m.urls.length===1){const cl=+r.headers.get('content-length');if(cl>0){exact=cl;GM.tot=cl}}
-    const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;await w.write(value);GM.got+=value.length}}
+    const rd=r.body.getReader();for(;;){const{done,value}=await rd.read();if(done)break;await w.write(value);GM.got+=value.length;if(Date.now()-lastUi>500){lastUi=Date.now();setSamSub(`Downloading AI: ${Math.min(99,Math.round(GM.got/(GM.tot||1)*100))}% (${(GM.got/1e9).toFixed(1)}/${(GM.tot/1e9).toFixed(1)} GB)`)}}}
    if(exact?GM.got!==exact:!GM.got)throw new Error('the download was incomplete');await w.close()}
   catch(e){try{await w.abort()}catch(_){}await gmRmFiles(d);throw e}
   const ow=await (await d.getFileHandle(GM.file+'.ok',{create:true})).createWritable();await ow.write(String(GM.got));await ow.close();
   if(g!==GM.gen)return;
   gmLoad(await h.getFile())}
- catch(e){if(g!==GM.gen)return;GM.st='err';GM.err=String(e&&e.message||e)}
+ catch(e){if(g!==GM.gen)return;GM.st='err';GM.err=String(e&&e.message||e);setSamSub('AI download failed · built-in')}
  finally{if(wl)try{await wl.release()}catch(_){}}}
 async function gmLoad(model){
  if(GM.st==='load')return;
- const g=++GM.gen;GM.st='load';
+ const g=++GM.gen;GM.st='load';setSamSub('Starting on-device AI…');
  try{const{Engine}=await import(GM.lib);if(g!==GM.gen)return;
   LS.set('samGemStarting',String(Date.now()));
   const eng=await Engine.create({model,mainExecutorSettings:{maxNumTokens:2048}});
   LS.set('samGemStarting',null);
   if(g!==GM.gen){try{await eng.delete()}catch(_){}return}
-  GM.eng=eng;LS.set('samGemOK','1');LS.set('samGemCrashed',null);GM.st='ready'}
- catch(e){LS.set('samGemStarting',null);if(g!==GM.gen)return;console.error('Gemma',e);GM.st='err';GM.err=String(e&&e.message||e)}}
+  GM.eng=eng;LS.set('samGemOK','1');LS.set('samGemCrashed',null);GM.st='ready';setSamSub('On-device AI ready')}
+ catch(e){LS.set('samGemStarting',null);if(g!==GM.gen)return;console.error('Gemma',e);GM.st='err';GM.err=String(e&&e.message||e);setSamSub('AI failed to start · built-in')}}
 async function gmDropConv(){const c=GM.conv;GM.conv=null;GM.convSys=null;GM.turns=0;if(c)try{await c.delete()}catch(e){}}
 
 const SAM_AV='<span class="av" style="background:var(--brand);color:#fff" aria-hidden="true">S</span>';
 function coach(){
  $('coach').innerHTML=`
- <header class="lt"><div class="row">${SAM_AV}<div><h1 style="font-size:26px">Sam</h1><p class="sub" id="samsub" style="font-size:14px">AI physio guide</p></div></div></header>
+ <header class="lt"><div class="row">${SAM_AV}<div><h1 style="font-size:26px">Sam</h1><p class="sub" id="samsub" style="font-size:14px">${esc(GM.sub)}</p></div></div></header>
  <div class="thread" id="thread" aria-live="polite">${CH.msgs.map((m,i)=>m.me?`<div class="b me">${esc(m.t)}</div>`:`${m.flag?`<div class="flagb">${ic('warn')}<span>This could need prompt care. Stop exercising and contact your physiotherapist, surgeon or clinic today. For chest pain or trouble breathing, call 911.</span></div>`:''}<div class="b them" data-i="${i}">${m.t?esc(m.t):'<span class="typing"><i></i><i></i><i></i></span>'}</div>${m.t&&m.acts&&m.acts.length?`<div class="acts">${m.acts.map(a=>`<button data-a="${a[0]}" data-v="${esc(a[2])}">${esc(a[1])}</button>`).join('')}</div>`:''}`).join('')}</div>
  <div class="composer"><form class="inp" id="cmp"><input id="msgIn" placeholder="Ask Sam" aria-label="Ask Sam" autocomplete="off" ${CH.busy?'disabled':''}><button class="send" aria-label="Send" ${CH.busy?'disabled':''}>${ic('up')}</button></form></div>`;
  $('thread').onclick=e=>{const b=e.target.closest('.acts button');if(!b)return;

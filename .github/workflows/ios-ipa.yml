@@ -73,6 +73,66 @@ jobs:
               }
           }
 
+          final class ModelDownloader: NSObject, URLSessionDownloadDelegate {
+              private let dst: URL
+              private let minBytes: Int64
+              private let onProgress: @Sendable (Int, Int64, Int64) -> Void
+              private var cont: CheckedContinuation<Void, Error>?
+              private var lastPct = -1
+
+              init(dst: URL, minBytes: Int64, onProgress: @escaping @Sendable (Int, Int64, Int64) -> Void) {
+                  self.dst = dst
+                  self.minBytes = minBytes
+                  self.onProgress = onProgress
+              }
+
+              func download(from url: URL) async throws {
+                  try await withCheckedThrowingContinuation { c in
+                      self.cont = c
+                      let session = URLSession(configuration: .default, delegate: self, delegateQueue: nil)
+                      session.downloadTask(with: url).resume()
+                  }
+              }
+
+              func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64, totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+                  let tot = totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : 2_341_000_000
+                  let pct = min(99, Int((Double(totalBytesWritten) / Double(tot)) * 100.0))
+                  if pct != lastPct {
+                      lastPct = pct
+                      onProgress(pct, totalBytesWritten, tot)
+                  }
+              }
+
+              func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+                  defer { session.finishTasksAndInvalidate() }
+                  do {
+                      if let http = downloadTask.response as? HTTPURLResponse, http.statusCode != 200 {
+                          throw NSError(domain: "SamDL", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: "HTTP \(http.statusCode)"])
+                      }
+                      let fm = FileManager.default
+                      let sz = ((try? fm.attributesOfItem(atPath: location.path))?[.size] as? NSNumber)?.int64Value ?? 0
+                      let expected = downloadTask.response?.expectedContentLength ?? -1
+                      guard sz >= minBytes, expected <= 0 || sz == expected else {
+                          throw NSError(domain: "SamDL", code: -2, userInfo: [NSLocalizedDescriptionKey: "Incomplete file"])
+                      }
+                      try? fm.removeItem(at: dst)
+                      try fm.moveItem(at: location, to: dst)
+                      cont?.resume()
+                  } catch {
+                      cont?.resume(throwing: error)
+                  }
+                  cont = nil
+              }
+
+              func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+                  if let error = error {
+                      session.finishTasksAndInvalidate()
+                      cont?.resume(throwing: error)
+                      cont = nil
+                  }
+              }
+          }
+
           actor SamEngine {
               private let modelName = "gemma-4-E2B-it-gpu.litertlm"
               private let modelURLString = "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-gpu.litertlm"
@@ -83,37 +143,43 @@ jobs:
                   try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
               }
 
-              func start() async {
+              func start(onStatus: @escaping @Sendable (String) -> Void) async {
                   guard engine == nil else { return }
+                  onStatus("Checking local AI…")
                   do {
                       let dir = try appSupportDir()
                       let fm = FileManager.default
-                      // Remove older Gemma 3 1B model if present so we don't waste 584 MB on disk
                       try? fm.removeItem(at: dir.appendingPathComponent("gemma3-1b-it-int4.litertlm"))
                       let dst = dir.appendingPathComponent(modelName)
                       let size = ((try? fm.attributesOfItem(atPath: dst.path))?[.size] as? NSNumber)?.int64Value ?? 0
                       if size < minBytes {
-                          guard let url = URL(string: modelURLString) else { return }
-                          let (dlURL, resp) = try await URLSession.shared.download(from: url)
-                          defer { try? fm.removeItem(at: dlURL) }
-                          if let http = resp as? HTTPURLResponse, http.statusCode != 200 { return }
-                          let dlSize = ((try? fm.attributesOfItem(atPath: dlURL.path))?[.size] as? NSNumber)?.int64Value ?? 0
-                          let expected = resp.expectedContentLength
-                          guard dlSize >= minBytes, expected <= 0 || dlSize == expected else { return }
-                          try? fm.removeItem(at: dst)
-                          try fm.moveItem(at: dlURL, to: dst)
+                          guard let url = URL(string: modelURLString) else { onStatus("AI failed: bad URL"); return }
+                          await MainActor.run { UIApplication.shared.isIdleTimerDisabled = true }
+                          defer { Task { @MainActor in UIApplication.shared.isIdleTimerDisabled = false } }
+                          onStatus("Downloading AI: 0% (0.0/2.3 GB)")
+                          let dl = ModelDownloader(dst: dst, minBytes: minBytes) { pct, got, tot in
+                              let g = String(format: "%.1f", Double(got) / 1e9)
+                              let t = String(format: "%.1f", Double(tot) / 1e9)
+                              onStatus("Downloading AI: \(pct)% (\(g)/\(t) GB)")
+                          }
+                          try await dl.download(from: url)
                       }
+                      onStatus("Starting AI on iPhone…")
                       let cacheDir = fm.urls(for: .cachesDirectory, in: .userDomainMask).first?.path
                       do {
                           let gpuEng = Engine(engineConfig: try EngineConfig(modelPath: dst.path, backend: .gpu, maxNumTokens: 2048, cacheDir: cacheDir))
                           try await gpuEng.initialize()
                           engine = gpuEng
+                          onStatus("On-device AI ready (GPU)")
                       } catch {
                           let cpuEng = Engine(engineConfig: try EngineConfig(modelPath: dst.path, backend: .cpu(), maxNumTokens: 2048, cacheDir: cacheDir))
                           try await cpuEng.initialize()
                           engine = cpuEng
+                          onStatus("On-device AI ready (CPU)")
                       }
                   } catch {
+                      let msg = String(error.localizedDescription.prefix(50))
+                      onStatus("AI failed: \(msg)")
                       print("SamEngine init failed:", error)
                   }
               }
@@ -136,9 +202,10 @@ jobs:
               }
           }
 
-          class ViewController: UIViewController, WKUIDelegate, WKScriptMessageHandler {
+          class ViewController: UIViewController, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
               var webView: WKWebView!
               let sam = SamEngine()
+              var lastStatus = "Checking local AI…"
 
               override func viewDidLoad() {
                   super.viewDidLoad()
@@ -149,13 +216,32 @@ jobs:
                   webView = WKWebView(frame: view.bounds, configuration: config)
                   webView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
                   webView.uiDelegate = self
+                  webView.navigationDelegate = self
                   view.addSubview(webView)
                   if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") {
                       webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
                   } else {
                       webView.loadHTMLString("<h2 style='font-family:-apple-system;padding:40px'>Web/index.html missing from app bundle.</h2>", baseURL: nil)
                   }
-                  Task.detached(priority: .utility) { [sam] in await sam.start() }
+                  Task.detached(priority: .utility) { [weak self, sam] in
+                      await sam.start { status in
+                          Task { @MainActor [weak self] in
+                              self?.pushStatus(status)
+                          }
+                      }
+                  }
+              }
+
+              @MainActor
+              func pushStatus(_ status: String) {
+                  lastStatus = status
+                  let data = (try? JSONSerialization.data(withJSONObject: [status])) ?? Data("[\"\"]".utf8)
+                  let json = String(data: data, encoding: .utf8) ?? "[\"\"]"
+                  webView?.evaluateJavaScript("window.__samStatus && window.__samStatus(\(json)[0])", completionHandler: nil)
+              }
+
+              func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+                  pushStatus(lastStatus)
               }
 
               func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
