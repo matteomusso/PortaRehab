@@ -887,7 +887,7 @@ const mmss=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function syncRun(){
  const d=D(),e=cur();
  $('rTitle').textContent=e.n;$('rSub').textContent=`Exercise ${S.e+1} of ${d.ex.length} · Set ${Math.min(S.set+1,e.sets)} of ${e.sets}`;
- const fr=FS.on&&FS.res[e.id]||[];$('rReps').innerHTML=Array.from({length:e.reps},(_,i)=>`<i class="${i<S.rep?(fr[S.set*e.reps+i]===false?'y x':'y'):''}"></i>`).join('');
+ const fr=FS.on&&FS.res[e.id]||[];$('rReps').innerHTML=Array.from({length:e.reps},(_,i)=>`<i class="${i<S.rep?(fr[(S.fr0||0)+i]===false?'y x':'y'):''}"></i>`).join('');
  if(S.rest>0){$('rBig').innerHTML=mmss(S.rest);$('rRep').textContent='Rest before the next set';$('rSkip').hidden=false}
  else{$('rBig').innerHTML=`${wVal(S.load)}<small>${wU()}</small>`;$('rRep').textContent=`Rep ${Math.min(S.rep+1,e.reps)} of ${e.reps}`;$('rSkip').hidden=true}
  for(const b of $('rMode').children)b.setAttribute('aria-pressed',b.dataset.m===S.mode);
@@ -949,7 +949,7 @@ function sampleDet(h,i){const ex=P_BASE[S.j],main=ex.find(x=>x.id===mainEx().id)
   feel[e.id]=e===main?h[4]:'Just right';ev.push({t,k:'feel',txt:`Rated ${e.n.toLowerCase()} ${feel[e.id].toLowerCase()}`,ex:e.n})});
  ev.push({t,k:'pain',txt:`Pain after the session: ${h[3]} out of 10`,ex:''});
  return{dur:t,ev,sets,pain:h[3],feel,done:h[4]!=='Stopped early',form:fc,sample:true}}
-function histSheet(i){const d=D(),h=S.hist[S.j][i],det=h[6]||sampleDet(h,i),by={};
+function histSheet(i){const d=D(),h=S.hist[S.j][i],det=h[6]||sampleDet(h,i),by=Object.create(null);
  det.sets.forEach(x=>{(by[x.ex]=by[x.ex]||[]).push(x)});
  const fa=det.sets.flatMap(x=>x.form||[]),good=fa.filter(Boolean).length,tot=det.sets.reduce((a,x)=>a+x.reps,0);
  sheet(`<h2>${esc(h[0])}, ${esc(h[1])}</h2><p class="sub" style="margin-top:4px">${det.done?'Session completed':'Stopped early'}</p>
@@ -969,7 +969,7 @@ function histSheet(i){const d=D(),h=S.hist[S.j][i],det=h[6]||sampleDet(h,i),by={
 /* ---------- Sheets & Toast ---------- */
 let onClose=null,toastTm=0;
 function toast(t){const el=$('toast');if(!el)return;clearTimeout(toastTm);el.textContent=t;el.hidden=false;toastTm=setTimeout(()=>{el.hidden=true},2400)}
-function sheet(html,cb){$('sheet').innerHTML='<div class="grab"></div><button class="sclose" data-x aria-label="Close">'+ic('x')+'</button>'+html;$('scrim').hidden=false;onClose=cb||null;$('sheet').focus({preventScroll:true});if($('sheet').querySelector('.vid'))startVidLoop()}
+function sheet(html,cb){if(typeof stopVP==='function')stopVP();$('sheet').innerHTML='<div class="grab"></div><button class="sclose" data-x aria-label="Close">'+ic('x')+'</button>'+html;$('scrim').hidden=false;onClose=cb||null;$('sheet').focus({preventScroll:true});if($('sheet').querySelector('.vid'))startVidLoop()}
 function closeSheet(){$('scrim').hidden=true;const c=onClose;onClose=null;if(c)c()}
 $('scrim').onclick=e=>{if(e.target.id==='scrim'||e.target.closest('[data-x]'))closeSheet()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('scrim').hidden)closeSheet();else if(!$('prac').hidden){pracStop();$('prac').hidden=true}}});
@@ -1008,7 +1008,7 @@ function painSheet(done){
   const mainLoad=(D().ex.find(x=>x.id===mainEx().id)||D().ex[0]||mainEx()).load;
   S.hist[S.j].unshift(['Today',at.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}),mainLoad,pick,done?(f.includes('Too hard')?'Too hard':f.includes('Too easy')?'Too easy':'Just right'):'Stopped early',Math.max(1,Math.round(S.t/60))+' min',det]);S.lg=null;
   S.done[4]=1;S.t=0;S.e=0;S.feel={};S.runLoad={};FS.res={};FS.on=false;savePrefs();loadEx();$('scrim').hidden=true};
- $('scrim').hidden=false;onClose=null;draw();$('sheet').focus({preventScroll:true});
+ $('scrim').hidden=false;onClose=()=>{if(FS.on&&!FS.run){FS.on=false;fsSync()}};draw();$('sheet').focus({preventScroll:true});
 }
 function pairSheet(){
  const catalog=[{id:'u4821',name:'PortaRehab Unit #4821',bat:82,fw:'0.4.2',sig:'Strong signal'},{id:'u5109',name:'PortaRehab Unit #5109',bat:76,fw:'0.4.2',sig:'Nearby'},{id:'u6304',name:'PortaRehab Unit #6304',bat:91,fw:'0.4.2',sig:'Nearby'}];
@@ -1023,7 +1023,7 @@ function pairSheet(){
    ${n?`<button class="btn tint" id="prDet">Unit status &amp; safety</button>`:''}
   </div>
   ${found.length?`<p class="over" style="margin:16px 4px 6px">Available units</p><div class="card" style="padding:4px 16px"><ul class="list" id="prList">${found.map((u,i)=>{const has=S.devices.some(x=>x.id===u.id);return`<li><button class="exrow" data-add="${i}" ${has?'disabled':''}><span class="av" style="width:36px;height:36px">${ic('bolt','width:18px;height:18px')}</span><div class="t"><b>${esc(u.name)}</b><span>${esc(u.sig)} · ${u.bat}% battery · ${fmtW(UNIT_MAX)} max</span></div><span style="color:${has?'var(--ink2)':'var(--pri)'};font-weight:600;font-size:14px">${has?'Paired':'Pair'}</span></button></li>`}).join('')}</ul></div>`:''}`,()=>{alive=false;clearTimeout(scanTm)});
-  if($('prDet'))$('prDet').onclick=deviceSheet;
+  if($('prDet'))$('prDet').onclick=()=>{alive=false;clearTimeout(scanTm);deviceSheet()};
   if($('prPaired')){
    $('prPaired').querySelectorAll('[data-tg]').forEach(c=>c.onchange=()=>{S.devices[+c.dataset.tg].on=c.checked;savePrefs();render();draw()});
    $('prPaired').querySelectorAll('[data-rm]').forEach(b=>b.onclick=()=>{S.devices.splice(+b.dataset.rm,1);savePrefs();render();draw()});
@@ -1048,7 +1048,7 @@ function deviceSheet(){
    Downloaded once and stored locally; nothing leaves the device. Built-in clinic notes + chat actions work immediately while loading or offline. */
 const UA=navigator.userAgent,isIPad=/iPad/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),isIOS=isIPad||/iPhone|iPod/.test(UA);
 const G4={name:'Gemma 4',urls:['https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/main/gemma-4-E2B-it-gpu.litertlm'],file:'gemma-4-E2B-it-gpu.litertlm',size:2341e6};
-const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:G4,url:G4.urls[0],file:G4.file,size:G4.size,st:'check',got:0,tot:0,err:'',eng:null,conv:null,convSys:null,turns:0,gen:0,started:false,sub:'AI physio guide'};
+const GM={lib:'https://cdn.jsdelivr.net/npm/@litert-lm/core@0.20.1/+esm',m:G4,url:G4.urls[0],file:G4.file,size:G4.size,st:'check',got:0,tot:0,err:'',eng:null,gen:0,started:false,sub:'AI physio guide'};
 const setSamSub=t=>{GM.sub=t||'AI physio guide';const el=$('samsub');if(el)el.textContent=GM.sub};
 window.__samStatus=setSamSub;
 const CH={msgs:[],busy:false};
@@ -1128,7 +1128,7 @@ const cues=e=>{const c=FX[e.id];if(!c)return[];return Object.values(c.v).flatMap
 /* Detailed summary of any past session (exercises, sets, reps, good/bad reps, pain, duration) */
 function sessInfo(i){
  const h=S.hist[S.j][i];if(!h)return null;
- const det=h[6]||sampleDet(h,i),by={};
+ const det=h[6]||sampleDet(h,i),by=Object.create(null);
  det.sets.forEach(x=>{const g=by[x.ex]||(by[x.ex]={n:x.ex,sets:0,reps:0,load:x.load,good:0,bad:0,hasForm:false});g.sets++;g.reps+=x.reps;g.load=x.load;if(x.form&&x.form.length){g.hasForm=true;g.good+=x.form.filter(Boolean).length;g.bad+=x.form.filter(v=>!v).length}});
  const exs=Object.values(by),totReps=exs.reduce((a,x)=>a+x.reps,0),fa=det.sets.flatMap(x=>x.form||[]),good=fa.filter(Boolean).length,bad=fa.length-good;
  const cuesBad=det.ev.filter(x=>x.k==='form').map(x=>x.txt).slice(0,3);
@@ -1226,7 +1226,7 @@ function applyExPatch(e,patch,forceLb){
 const exactDayIdx=s=>{const t=String(s||'').trim().toLowerCase();if(t==='today')return 4;const i=DAY_FULL.findIndex(d=>d.toLowerCase()===t||d.toLowerCase().slice(0,3)===t||((t==='tues'&&d==='Tuesday')||(t==='thur'||t==='thurs')&&d==='Thursday'));return i};
 function runSamAction(a){
  if(!a||typeof a!=='object')return null;
- const rawOp=String(a.op||a.action||a.type||'').toLowerCase().replace(/[\s-]+/g,'_'),op=OP_MAP[rawOp]||rawOp,plans=S.plans[S.j];
+ const rawOp=String(a.op||a.action||a.type||'').toLowerCase().replace(/[\s-]+/g,'_'),op=Object.hasOwn(OP_MAP,rawOp)?OP_MAP[rawOp]:rawOp,plans=S.plans[S.j];
  const planRef=a.plan??a.plan_name??a.target_plan??a.planId,exRef=a.ex??a.exercise??a.exercises??a.ex_id;
  const topPatch={sets:a.sets,reps:a.reps,load:a.load,delta:a.delta,mode:a.mode,unit:a.unit};
  const hasTopPatch=a.sets!=null||a.reps!=null||a.load!=null||a.delta!=null||a.mode!=null;
@@ -1349,7 +1349,7 @@ function execSamBatch(actions){
  const snap=snapState(),msgs=[];let changed=false,nav='plan';
  for(const a of actions){const r=runSamAction(a);if(r){msgs.push(r.msg);if(r.ok)changed=true;if(r.nav)nav=r.nav}}
  if(changed){applyPrefs();syncActiveEx();loadEx();savePrefs();render();
-  const uid='u'+(++_undoSeq);SAM_UNDO.set(uid,snap);
+  const uid='u'+(++_undoSeq);SAM_UNDO.set(uid,snap);if(SAM_UNDO.size>20)SAM_UNDO.delete(SAM_UNDO.keys().next().value);
   return{changed:true,msgs,acts:[['undo','Undo change',uid],['go',nav==='settings'?'Open Settings':'Open Plan',nav]]}}
  return{changed:false,msgs,acts:msgs.length?[['go','Open Plan','plan']]:[]}
 }
@@ -1367,17 +1367,34 @@ function extractBalancedObj(s,start){
 function tryParseAct(s){
  if(!s)return null;
  const raw=s.trim();
- try{const o=JSON.parse(raw);if(o&&typeof o==='object'&&(o.op||o.action||o.type))return o}catch(e){}
- let out='',inStr=false,escCh=false;
+ const okObj=t=>{try{const o=JSON.parse(t);return o&&typeof o==='object'&&(o.op||o.action||o.type)?o:null}catch(e){return null}};
+ const direct=okObj(raw);if(direct)return direct;
+ let out='',inStr=false,q='',escCh=false;
  for(let i=0;i<raw.length;i++){
   const ch=raw[i];
-  if(inStr){if(escCh){out+=ch;escCh=false}else if(ch==='\\'){out+=ch;escCh=true}else if(ch==='"'){out+=ch;inStr=false}else out+=ch;continue}
-  if(ch==='"'){inStr=true;out+=ch;continue}
-  out+=ch==="'"?'"':ch;
+  if(inStr){
+   if(escCh){out+=(q==="'"&&ch==="'")?"'":'\\'+ch;escCh=false}
+   else if(ch==='\\')escCh=true;
+   else if(ch===q){out+='"';inStr=false}
+   else if(q==="'"&&ch==='"')out+='\\"';
+   else out+=ch;
+   continue;
+  }
+  if(ch==='"'||ch==="'"){inStr=true;q=ch;out+='"';continue}
+  if(ch===','){
+   let j=i+1;while(j<raw.length&&/\s/.test(raw[j]))j++;
+   if(raw[j]==='}'||raw[j]===']')continue;
+   out+=ch;continue;
+  }
+  if(/[a-zA-Z_$]/.test(ch)&&(out===''||/[{,\s]$/.test(out))){
+   let j=i+1;while(j<raw.length&&/[\w$]/.test(raw[j]))j++;
+   const word=raw.slice(i,j);
+   let k=j;while(k<raw.length&&/\s/.test(raw[k]))k++;
+   if(raw[k]===':'){out+='"'+word+'"';i=j-1;continue}
+  }
+  out+=ch;
  }
- const fix=out.replace(/,\s*([}\]])/g,'$1').replace(/([{,]\s*)([a-zA-Z_]\w*)\s*:/g,'$1"$2":');
- try{const o=JSON.parse(fix);if(o&&typeof o==='object'&&(o.op||o.action||o.type))return o}catch(e){}
- return null;
+ return okObj(out);
 }
 const ACT_KW=/\b(create_plan|new_plan|add_plan|make_plan|rename_plan|delete_plan|assign_day|schedule_day|add_ex|add_exercise|remove_ex|remove_exercise|edit_ex|edit_exercise|switch_program|set_pref|set_prefs)\b|["'](?:op|action|type)["']\s*:/i;
 function stripActionNoise(t){
@@ -1593,7 +1610,6 @@ async function gmLoad(model){
   if(g!==GM.gen){try{await eng.delete()}catch(_){}return}
   GM.eng=eng;LS.set('samGemOK','1');LS.set('samGemCrashed',null);GM.st='ready';setSamSub('On-device AI ready')}
  catch(e){LS.set('samGemStarting',null);if(g!==GM.gen)return;console.error('Gemma',e);GM.st='err';GM.err=String(e&&e.message||e);setSamSub('AI failed to start · built-in')}}
-async function gmDropConv(){const c=GM.conv;GM.conv=null;GM.convSys=null;GM.turns=0;if(c)try{await c.delete()}catch(e){}}
 
 const SAM_AV='<span class="av" style="background:var(--brand);color:#fff" aria-hidden="true">S</span>';
 function coach(){
@@ -1603,7 +1619,7 @@ function coach(){
  <div class="composer"><form class="inp" id="cmp"><input id="msgIn" placeholder="Ask Sam" aria-label="Ask Sam" autocomplete="off" ${CH.busy?'disabled':''}><button class="send" aria-label="Send" ${CH.busy?'disabled':''}>${ic('up')}</button></form></div>`;
  $('thread').onclick=e=>{const b=e.target.closest('.acts button');if(!b)return;
   if(b.dataset.a==='demo'){const x=exById(b.dataset.v);if(x)demoSheet(x)}
-  else if(b.dataset.a==='undo'){if(CH.busy)return;const sn=SAM_UNDO.get(b.dataset.v);if(sn){SAM_UNDO.delete(b.dataset.v);restoreState(sn);for(const m of CH.msgs)if(m.acts)m.acts=m.acts.filter(x=>x[2]!==b.dataset.v);coach();toast('Change undone')}}
+  else if(b.dataset.a==='undo'){if(CH.busy)return;const uid=b.dataset.v,sn=SAM_UNDO.get(uid);if(sn){const n=+uid.slice(1);for(const k of[...SAM_UNDO.keys()])if(+k.slice(1)>=n)SAM_UNDO.delete(k);restoreState(sn);for(const m of CH.msgs)if(m.acts)m.acts=m.acts.filter(x=>x[0]!=='undo'||+x[2].slice(1)<n);coach();toast('Change undone')}}
   else location.hash=b.dataset.v};
  $('cmp').onsubmit=e=>{e.preventDefault();const v=$('msgIn').value.trim();if(v&&!CH.busy)ask(v)};
  if(!$('coach').hidden){$('main').scrollTop=1e6;requestAnimationFrame(()=>{if(!$('coach').hidden)$('main').scrollTop=1e6})}
@@ -1645,7 +1661,7 @@ const numsOK=(out,src)=>{
 };
 async function gmMaybeLost(e){
  if(!/device.*lost|mapAsync|Task failed|unmapped|disposed/i.test(String(e&&(e.message||e))))return;
- await gmDropConv();if(GM.eng)try{await GM.eng.delete()}catch(_){}
+ if(GM.eng)try{await GM.eng.delete()}catch(_){}
  GM.eng=null;GM.st='err';GM.err='The graphics connection was reset.'}
 const streamVis=out=>{const cut=out.search(/(\[\[|\{\{|\[\s*act\b|\{\s*act\b|\{\s*["']?(?:op|action|type)["']?\s*:)/i);return clean((cut>=0?out.slice(0,cut):out).replace(/[\[{]\s*["']?(?:a(?:c(?:t(?:i(?:o(?:n)?)?)?)?)?|o(?:p)?|t(?:y(?:p(?:e)?)?)?)?["']?\s*[:=]?$/i,''))};
 async function ask(q){
@@ -1908,7 +1924,8 @@ function drawOverlay(x,P,E,run){
 }
 
 /* ---------- Form check: voice ---------- */
-const VO={at:-1e9,u:null,tm:0,rtm:0,ctx:null,src:null,buf:new Map(),pend:new Map(),miss:new Set(),pre:false};
+const SILENT_WAV='data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+const VO={at:-1e9,u:null,tm:0,rtm:0,ctx:null,src:null,el:null,elUnl:false,seq:0,buf:new Map(),pend:new Map(),miss:new Set(),pre:false};
 const cueSlug=t=>String(t||'').toLowerCase().replace(/['\u2019]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 function allCueTexts(){
  const s=new Set(['Good','Slower so it counts']);
@@ -1919,27 +1936,25 @@ function allCueTexts(){
  return [...s];
 }
 function audioCtx(){
+ if(location.protocol==='file:')return null;
  const AC=window.AudioContext||window.webkitAudioContext;
  if(!AC)return null;
  if(!VO.ctx)try{VO.ctx=new AC()}catch(e){return null}
  if(VO.ctx.state!=='running')VO.ctx.resume().catch(()=>{});
  return VO.ctx;
 }
-function fetchBytes(url){
- const xhr=()=>new Promise((ok,no)=>{
-  try{const x=new XMLHttpRequest();x.open('GET',url,true);x.responseType='arraybuffer';
-   x.onload=()=>((x.status===200||x.status===0)&&x.response)?ok(x.response):no(new Error(x.status));
-   x.onerror=()=>no(new Error('xhr'));x.send()}catch(e){no(e)}
- });
- if(location.protocol==='file:')return xhr();
- return fetch(url).then(r=>{if(!r.ok){const e=new Error(r.status);e.http=true;throw e}return r.arrayBuffer()}).catch(e=>{if(e&&e.http)throw e;return xhr()});
+function cueEl(){
+ if(!VO.el)try{VO.el=new Audio();VO.el.preload='auto'}catch(e){return null}
+ return VO.el;
 }
 function loadCueClip(txt){
+ if(location.protocol==='file:')return Promise.resolve(null);
  const slug=cueSlug(txt),ctx=audioCtx();
  if(!slug||!ctx||VO.miss.has(slug))return Promise.resolve(null);
  if(VO.buf.has(slug))return Promise.resolve(VO.buf.get(slug));
  if(VO.pend.has(slug))return VO.pend.get(slug);
- const p=fetchBytes(`audio/${slug}.mp3`)
+ const p=fetch(`audio/${slug}.mp3`)
+  .then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
   .then(ab=>ctx.decodeAudioData(ab))
   .then(buf=>{VO.buf.set(slug,buf);VO.pend.delete(slug);return buf})
   .catch(()=>{VO.miss.add(slug);VO.pend.delete(slug);return null});
@@ -1947,25 +1962,14 @@ function loadCueClip(txt){
  return p;
 }
 function preloadCues(){
- if(VO.pre||!audioCtx())return;
+ if(VO.pre||location.protocol==='file:'||!audioCtx())return;
  VO.pre=true;
  for(const txt of allCueTexts())loadCueClip(txt);
 }
-function playCueClip(txt){
- const slug=cueSlug(txt),ctx=audioCtx();
- if(!slug||!ctx||VO.miss.has(slug))return false;
- const buf=VO.buf.get(slug);
- if(!buf){loadCueClip(txt);return false}
- if(ctx.state!=='running')return false;
+function stopClips(){
+ VO.seq++;
  if(VO.src){try{VO.src.onended=null;VO.src.stop()}catch(e){}VO.src=null}
- try{
-  const src=ctx.createBufferSource();
-  src.buffer=buf;src.connect(ctx.destination);
-  src.onended=()=>{if(VO.src===src)VO.src=null};
-  VO.src=src;VO.at=performance.now();
-  src.start(0);
-  return true;
- }catch(e){return false}
+ if(VO.el){VO.el.onerror=null;try{VO.el.pause();VO.el.currentTime=0}catch(e){}}
 }
 function pickVoice(){
  const vs=speechSynthesis.getVoices(),en=vs.filter(v=>/^en/i.test(v.lang));
@@ -1974,12 +1978,7 @@ function pickVoice(){
   ||en.find(v=>v.localService)
   ||en[0]||null;
 }
-function speakNow(txt){
- clearTimeout(VO.rtm);VO.rtm=0;
- if(playCueClip(txt)){
-  if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}
-  return;
- }
+function speakTTS(txt){
  if(!('speechSynthesis' in window))return;
  const ss=speechSynthesis,now=performance.now();
  const go=()=>{
@@ -1996,6 +1995,46 @@ function speakNow(txt){
  if(ss.pending)return;
  go();
 }
+function playCueClip(txt){
+ const slug=cueSlug(txt);
+ if(!slug||VO.miss.has(slug))return false;
+ const ctx=audioCtx(),buf=ctx&&VO.buf.get(slug);
+ if(buf&&ctx.state==='running'){
+  stopClips();
+  try{
+   const src=ctx.createBufferSource();
+   src.buffer=buf;src.connect(ctx.destination);
+   src.onended=()=>{if(VO.src===src)VO.src=null};
+   VO.src=src;VO.at=performance.now();
+   src.start(0);
+   return true;
+  }catch(e){}
+ }
+ if(location.protocol!=='file:'&&!buf)loadCueClip(txt);
+ const el=cueEl();
+ if(!el)return false;
+ stopClips();
+ const seq=VO.seq;
+ let fell=false;
+ const fb=miss=>{if(fell||VO.seq!==seq)return;fell=true;if(miss)VO.miss.add(slug);speakTTS(txt)};
+ VO.at=performance.now();
+ el.onerror=()=>fb(true);
+ el.volume=1;
+ el.src=`audio/${slug}.mp3`;
+ try{
+  const pr=el.play();
+  if(pr&&pr.catch)pr.catch(e=>{if(e&&e.name==='AbortError')return;fb(e&&e.name==='NotSupportedError')});
+  return true;
+ }catch(e){return false}
+}
+function speakNow(txt){
+ clearTimeout(VO.rtm);VO.rtm=0;
+ if(playCueClip(txt)){
+  if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}
+  return;
+ }
+ speakTTS(txt);
+}
 function say(txt,force){
  const now=performance.now();clearTimeout(VO.tm);clearTimeout(VO.rtm);VO.tm=VO.rtm=0;
  if(force||now-VO.at>=2500)return speakNow(txt);
@@ -2007,13 +2046,26 @@ function unlockVoice(){
   try{const b=ctx.createBuffer(1,1,22050),s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(0)}catch(e){}
   preloadCues();
  }
+ if(!VO.elUnl){
+  const el=cueEl();
+  if(el){
+   VO.elUnl=true;
+   const seq=VO.seq;
+   try{
+    el.volume=0;el.src=SILENT_WAV;
+    const pr=el.play();
+    const rst=()=>{if(VO.seq===seq){try{el.pause();el.currentTime=0}catch(e){}el.volume=1}};
+    if(pr&&pr.then)pr.then(rst,rst);else el.volume=1;
+   }catch(e){el.volume=1}
+  }
+ }
  if(!('speechSynthesis' in window))return;
  try{const ss=speechSynthesis;ss.getVoices();if(ss.paused)ss.resume();
   const u=new SpeechSynthesisUtterance('');u.volume=0;ss.speak(u)}catch(e){}
 }
 function stopVoice(){
  clearTimeout(VO.tm);clearTimeout(VO.rtm);VO.tm=VO.rtm=0;VO.u=null;
- if(VO.src){try{VO.src.onended=null;VO.src.stop()}catch(e){}VO.src=null}
+ stopClips();
  if('speechSynthesis' in window)try{speechSynthesis.cancel()}catch(e){}
 }
 
@@ -2081,6 +2133,7 @@ function FormRun(o){
  const wake=()=>{if(R.src==='cam'&&!R.stop&&navigator.wakeLock&&!document.hidden&&(!R.wl||R.wl.released))navigator.wakeLock.request('screen').then(w=>{if(R.stop)w.release().catch(()=>{});else R.wl=w}).catch(()=>{})};
  R.onVis=()=>{if(document.hidden||R.stop||R.src!=='cam')return;
   wake();R.camErr=0;
+  if(VO.ctx&&VO.ctx.state!=='running')VO.ctx.resume().catch(()=>{});
   if('speechSynthesis' in window&&speechSynthesis.paused)try{speechSynthesis.resume()}catch(e){}
   const tr=R.stream&&R.stream.getVideoTracks()[0];
   if(!tr||tr.readyState==='ended')reopenCam();
@@ -2208,7 +2261,7 @@ function pracStart(){
 async function pracStop(){const r=FM.pr;if(!r||FM.stopping)return;FM.stopping=true;FM.pr=null;clearInterval(FM.tick);
  const out=await r.end();FM.stopping=false;
  if(r.rec&&(out.blob||r.src==='demo')&&out.dur>3)saveVideo(r,out,'practice',exById(r.id).n);
- if(!$('prac').hidden){pracUI();if(r.rec&&out.dur>3)$('pStat').textContent=out.blob?'Saved to Form > Videos.':'Saved the cue log to Form > Videos. This browser can’t record video.'}}
+ if(!$('prac').hidden&&!FM.pr){pracUI();if(r.rec&&out.dur>3)$('pStat').textContent=out.blob?'Saved to Form > Videos.':'Saved the cue log to Form > Videos. This browser can’t record video.'}}
 $('pGo').onclick=()=>FM.pr?pracStop():pracStart();
 $('pClose').onclick=()=>{pracStop();$('prac').hidden=true;form()};
 $('pHelp').onclick=()=>demoSheet(exById(pid));
@@ -2282,7 +2335,7 @@ async function fsEnd(){const r=FS.run;if(!r||FS.stopping)return null;FS.stopping
  if(r.rec&&out.dur>3&&(out.blob||out.log.length)){const d=D(),nEx=new Set(out.log.map(c=>c.ex)).size||1;
   return saveVideo(r,out,'session',`${d.Name} session: ${nEx} exercise${nEx>1?'s':''}`)}return null}
 function fsSync(){const on=FS.on&&hasFX(cur().id);if(!on)FS.on=false;$('run').classList.toggle('fc',on);$('rCamBox').hidden=!on;$('fcT').checked=on;if(!on)$('rCue').className='cue'}
-$('fcT').onchange=e=>{if(!hasFX(cur().id)){e.target.checked=false;FS.on=false;return}FS.on=e.target.checked;if(FS.on&&!FS.asked){FS.asked=true;fcSheet()}else{if(FS.on)fsStart();else fsEnd().then(v=>{if(v){S.msg=1;$('rCue').textContent='Form video saved to Form > Videos.'}})}fsSync()};
+$('fcT').onchange=e=>{if(!hasFX(cur().id)){e.target.checked=false;FS.on=false;return}FS.on=e.target.checked;if(FS.on&&!FS.asked){FS.asked=true;fcSheet()}else{if(FS.on)fsStart();else fsEnd().then(v=>{if(v&&!FS.on&&!$('run').hidden){S.msg=1;$('rCue').textContent='Form video saved to Form > Videos.'}})}fsSync()};
 function fcSheet(){const e=cur();if(!hasFX(e.id))return;const was=S.run;if(was)pause();
  sheet(`<h2>Form check</h2><p class="sub" style="margin-top:4px">The camera watches each rep and tells you if it was good, with short spoken cues. The session is recorded so you can rewatch it.</p>
  <div class="card" style="margin-top:14px"><p class="over">Set up your phone for ${esc(e.n.toLowerCase())}</p><p>${esc(FX[e.id].place)}</p></div>

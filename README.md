@@ -26,7 +26,7 @@ The rules the form check uses for each exercise, with sources, are in [docs/form
 
 ## Versions
 
-- **4.06 (current):** natural neural-voiced spoken form-check cues via preloaded Web Audio clips (`audio/`) with `speechSynthesis` fallback, iOS `AVAudioSession` playback/ducking support, and `tools/gen_voice_cues.py`. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.06)
+- **4.06 (current):** trimmed, normalized neural-voiced spoken form-check cues (`audio/`) via preloaded Web Audio with HTML5 Audio (`file://` / iOS) and `speechSynthesis` fallbacks, iOS `AVAudioSession` playback support, `tools/gen_voice_cues.py`, and security/reliability fixes. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.06)
 - **4.05:** Ask Sam upgraded to Gemma 4 E2B across all devices (including native iOS Swift LiteRT-LM), live plan/schedule/library/session awareness, validated chat actions with Undo, and iOS PortaRehab app icon. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.05)
 - **4.04:** codebase cleanup and reliability fixes across sessions, plans, form check, Ask Sam, and eval scripts. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.04)
 - **4.03:** UI and quality-of-life improvements (responsive desktop layout, redesigned active Session screen, multi-plan weekly schedule, add/remove exercises, multi-unit pairing) and Ask Sam improvements. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.03)
