@@ -1118,7 +1118,7 @@ const EXORD=['tk','er','ir','sc','hc','sq','rw','kx','su','lb','cr','ha','fp','w
 const exIn=(q,pool)=>{const x=qx(q),xl=x.toLowerCase(),list=pool||D().ex;for(const id of EXORD){const e=list.find(y=>y.id===id);if(e&&EXALIAS[id]&&EXALIAS[id].test(x))return e}return list.find(e=>xl.includes(e.n.toLowerCase()))||null};
 const planIn=q=>{const ql=q.toLowerCase(),ps=S.plans[S.j].slice().sort((a,b)=>b.name.length-a.name.length);return ps.find(p=>ql.includes(p.name.toLowerCase()))||null};
 const DAY_FULL=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
-const dayIdxIn=q=>{const n=norm(q);for(let i=0;i<7;i++)if(new RegExp('\\b'+DAY_FULL[i].toLowerCase()+'\\b').test(n))return i;return -1};
+const dayIdxIn=q=>{const n=norm(q);for(let i=0;i<7;i++)if(new RegExp('\\b'+DAY_FULL[i].toLowerCase()+'\\b').test(n))return i;if(/\btoday\b/.test(n))return 4;return -1};
 const fmtPlan=p=>{const ds=WDAYS.filter((_,i)=>S.sched[S.j][i]===p.id);return`${p.name} (${ds.length?ds.join(', '):'unscheduled'}): ${p.ex.length?p.ex.map(e=>`${e.n.toLowerCase()} ${e.sets}×${e.reps} at ${fmtW(e.load)} (${MODE[e.mode]})`).join(', '):'no exercises yet'}`};
 const cues=e=>{const c=FX[e.id];if(!c)return[];return Object.values(c.v).flatMap(v=>[...v.live,...v.rep].map(x=>x[1]))};
 
@@ -1194,25 +1194,28 @@ function offline(q){
 }
 const snapState=()=>JSON.parse(JSON.stringify({j:S.j,why:S.why,target:S.target,remind:S.remind,prefs:S.prefs,plans:S.plans,sched:S.sched,editPlan:S.editPlan}));
 function restoreState(sn){S.j=sn.j;S.why=sn.why;S.target=sn.target;S.remind=sn.remind;S.prefs=sn.prefs;S.plans=sn.plans;S.sched=sn.sched;S.editPlan=sn.editPlan;applyPrefs();syncActiveEx();loadEx();savePrefs();render()}
-function findPlanRef(ref){if(!ref)return activePlan();const rl=String(ref).trim().toLowerCase();return S.plans[S.j].find(p=>p.id===ref||p.name.toLowerCase()===rl||p.name.toLowerCase().includes(rl))||null}
+function findPlanRef(ref){if(!ref)return activePlan();const rl=String(ref).trim().toLowerCase(),ps=S.plans[S.j];return ps.find(p=>p.id===ref||p.name.toLowerCase()===rl)||ps.find(p=>p.name.toLowerCase().includes(rl))||null}
 function findExRef(ref,pool){if(!ref)return null;const list=pool||allLibFor(S.j),rl=String(ref).trim().toLowerCase();return list.find(e=>e.id===rl||e.n.toLowerCase()===rl)||exIn(String(ref),list)}
+const OP_MAP={new_plan:'create_plan',add_plan:'create_plan',make_plan:'create_plan',add_exercise:'add_ex',remove_exercise:'remove_ex',delete_exercise:'remove_ex',edit_exercise:'edit_ex',update_ex:'edit_ex',update_exercise:'edit_ex',schedule_day:'assign_day',set_day:'assign_day',set_prefs:'set_pref',update_pref:'set_pref'};
 function runSamAction(a){
  if(!a||typeof a!=='object')return null;
- const op=String(a.op||'').toLowerCase(),plans=S.plans[S.j];
+ const rawOp=String(a.op||a.action||a.type||'').toLowerCase().replace(/[\s-]+/g,'_'),op=OP_MAP[rawOp]||rawOp,plans=S.plans[S.j];
+ const planRef=a.plan??a.plan_name??a.target_plan??a.planId,exRef=a.ex??a.exercise??a.exercises??a.ex_id;
  if(op==='create_plan'){
-  const nm=String(a.name||'').trim().slice(0,48);if(!nm)return null;
+  const nm=String(a.name||a.title||a.plan_name||`Custom Plan ${plans.length+1}`).trim().slice(0,48);if(!nm)return null;
   const id='p-'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
   let exs=a.copy?activePlan().ex.map(cloneEx):[];
-  if(Array.isArray(a.ex))for(const r of a.ex){const f=findExRef(r);if(f&&!exs.some(x=>x.id===f.id))exs.push(cloneEx(f))}
+  const exList=Array.isArray(exRef)?exRef:exRef?[exRef]:[];
+  for(const r of exList){const f=findExRef(r);if(f&&!exs.some(x=>x.id===f.id))exs.push(cloneEx(f))}
   plans.push({id,name:nm,ex:exs});S.editPlan[S.j]=id;
   return{ok:1,nav:'plan',msg:`Created plan "${nm}"${exs.length?` with ${exs.map(x=>x.n).join(', ')}`:' (empty)'}.`};
  }
  if(op==='rename_plan'){
-  const p=findPlanRef(a.plan),nm=String(a.name||'').trim().slice(0,48);if(!p||!nm)return null;
+  const p=findPlanRef(planRef),nm=String(a.name||a.new_name||'').trim().slice(0,48);if(!p||!nm)return null;
   const old=p.name;p.name=nm;return{ok:1,nav:'plan',msg:`Renamed "${old}" to "${nm}".`};
  }
  if(op==='delete_plan'){
-  const p=findPlanRef(a.plan);if(!p)return null;
+  const p=findPlanRef(planRef);if(!p)return null;
   if(plans.length<=1)return{ok:0,nav:'plan',msg:`Can't delete "${p.name}" because it's your only ${D().name} plan.`};
   S.plans[S.j]=plans.filter(x=>x.id!==p.id);S.sched[S.j]=S.sched[S.j].map(id=>id===p.id?'rest':id);
   if(S.editPlan[S.j]===p.id)S.editPlan[S.j]=S.plans[S.j][0].id;
@@ -1220,22 +1223,22 @@ function runSamAction(a){
  }
  if(op==='assign_day'){
   const di=typeof a.day==='number'?a.day:dayIdxIn(String(a.day||''));if(di<0||di>6)return null;
-  const rest=/^rest/i.test(String(a.plan||''));const p=rest?null:findPlanRef(a.plan);
+  const rest=/^rest/i.test(String(planRef||''));const p=rest?null:findPlanRef(planRef);
   if(!rest&&!p)return null;
   S.sched[S.j][di]=rest?'rest':p.id;if(p)S.editPlan[S.j]=p.id;
   return{ok:1,nav:'plan',msg:`Set ${DAY_FULL[di]} to ${rest?'Rest day':p.name}.`};
  }
  if(op==='add_ex'){
-  const p=findPlanRef(a.plan),f=findExRef(a.ex);if(!p||!f)return null;
+  const p=findPlanRef(planRef),f=findExRef(Array.isArray(exRef)?exRef[0]:exRef);if(!p||!f)return null;
   if(p.ex.some(x=>x.id===f.id))return{ok:0,nav:'plan',msg:`${f.n} is already in ${p.name}.`};
   p.ex.push(cloneEx(f));return{ok:1,nav:'plan',msg:`Added ${f.n} to ${p.name}.`};
  }
  if(op==='remove_ex'){
-  const p=findPlanRef(a.plan),f=findExRef(a.ex,p.ex);if(!p||!f)return null;
+  const p=findPlanRef(planRef),f=findExRef(Array.isArray(exRef)?exRef[0]:exRef,p.ex);if(!p||!f)return null;
   p.ex=p.ex.filter(x=>x.id!==f.id);return{ok:1,nav:'plan',msg:`Removed ${f.n} from ${p.name}.`};
  }
  if(op==='edit_ex'){
-  const p=findPlanRef(a.plan),targets=a.ex==='all'?p.ex:[findExRef(a.ex,p.ex)].filter(Boolean);
+  const p=findPlanRef(planRef),targets=exRef==='all'?p.ex:[findExRef(Array.isArray(exRef)?exRef[0]:exRef,p.ex)].filter(Boolean);
   if(!p||!targets.length)return null;
   const notes=[];let capped=false;
   for(const e of targets){
@@ -1258,7 +1261,7 @@ function runSamAction(a){
   return{ok:1,nav:'plan',msg:`Updated ${notes.join('; ')}.${capped?` (For safety, load increases are capped to +${S.prefs.w==='kg'?'1 kg':'2 lb'} at a time.)`:''}`};
  }
  if(op==='switch_program'){
-  const k=/sh|shoulder/i.test(String(a.program||''))?'sh':'knee';
+  const k=/sh|shoulder/i.test(String(a.program||a.prog||''))?'sh':'knee';
   switchProg(k);return{ok:1,nav:'plan',msg:`Switched to the ${P[k].prog} (${P[k].Name}) program.`};
  }
  if(op==='set_pref'){
@@ -1282,20 +1285,43 @@ function execSamBatch(actions){
   return{changed:true,msgs,acts:[['undo','Undo change',uid],['go',nav==='settings'?'Open Settings':'Open Plan',nav]]}}
  return{changed:false,msgs,acts:msgs.length?[['go','Open Plan','plan']]:[]}
 }
+function tryParseAct(s){
+ if(!s)return null;
+ const fix=s.trim().replace(/,\s*([}\]])/g,'$1').replace(/([{,]\s*)([a-zA-Z_]\w*)\s*:/g,'$1"$2":').replace(/'([^']*)'/g,'"$1"');
+ try{const o=JSON.parse(fix);if(o&&typeof o==='object'&&(o.op||o.action||o.type))return o}catch(e){}
+ return null;
+}
+function stripActionNoise(t){
+ return String(t||'')
+  .replace(/```[\s\S]*?```/g,m=>/\b(act|op|create_plan|add_ex|remove_ex|edit_ex|assign_day|set_pref)\b/i.test(m)?'':m)
+  .replace(/\[\[\s*act\b[\s\S]*?\]\]+/gi,'')
+  .replace(/\{\{\s*act\b[\s\S]*?\}\}+/gi,'')
+  .replace(/\[\s*act\s*:[\s\S]*?\]+/gi,'')
+  .replace(/\{\s*act\s*:[\s\S]*?\}+/gi,'')
+  .replace(/(\[\[|\{\{|\[|\{)\s*act\b[\s\S]*$/gi,'')
+  .replace(/\{\s*"?op"?\s*:[\s\S]*?\}/gi,'')
+  .replace(/\n{3,}/g,'\n\n').trim();
+}
 function parseModelActions(raw){
- const acts=[];const txt=raw.replace(/\[\[ACT:(\{[\s\S]*?\})\]\]/g,(_,j)=>{try{acts.push(JSON.parse(j))}catch(e){}return''}).trim();
- return{txt,acts};
+ const acts=[],seen=new Set();let rem=String(raw||'');
+ for(const re of[/\[\[\s*act\s*[:=]?\s*(\{[\s\S]*?\})\s*\]\]+/gi,/\{\{\s*act\s*[:=]?\s*(\{[\s\S]*?\})\s*\}\}+/gi,/\[\s*act\s*[:=]\s*(\{[\s\S]*?\})\s*\]+/gi,/\{\s*"op"\s*:[\s\S]*?\}/gi]){
+  rem=rem.replace(re,(full,g1)=>{const o=tryParseAct(g1||full);if(o){const k=JSON.stringify(o);if(!seen.has(k)){seen.add(k);acts.push(o)}}return''});
+ }
+ return{txt:stripActionNoise(raw),acts};
 }
 function directAction(q){
  const n=norm(q),ql=q.toLowerCase(),lib=allLibFor(S.j);
- // 1. Create plan (optionally with exercises listed in the same sentence)
- const mkM=q.match(/\b(?:create|make|start|add)\s+(?:a\s+|me\s+a\s+)?(?:new\s+)?(?:(?:light|lite|heavy|easy|quick|custom|my)\s+)?plan\s+(?:called|named)\s+["']?([^"'.!?,]+?)(?:["']|\s+(?:with|using|from|copying|and\s+(?:put|add|include))\b|$)/i)
-  ||q.match(/\b(?:create|make)\s+(?:me\s+)?(?:a\s+)?((?:light|lite|heavy|easy|quick|recovery|mobility|strength)[^.!?]*?)\s+plan\b/i);
+ // 1. Create plan (with or without explicit name, optionally with exercises & day)
+ const mkM=q.match(/\b(?:create|make|start|add|build)\s+(?:a\s+|me\s+a\s+|me\s+)?(?:new\s+)?(?:(?:light|lite|heavy|easy|quick|custom|my)\s+)?plan(?:\s+for\s+me)?\s+(?:called|named)\s+["']?([^"'.!?,]+?)(?:["']|\s+(?:with|using|from|copying|for\s+(?:mon|tue|wed|thu|fri|sat|sun|today)|on\s+(?:mon|tue|wed|thu|fri|sat|sun|today)|and\s+(?:put|add|include|assign|schedule))\b|$)/i)
+  ||q.match(/\bnew\s+plan\s+(?:called|named)\s+["']?([^"'.!?,]+?)(?:["']|\s+(?:with|using|from|for|on|and)\b|$)/i)
+  ||q.match(/\b(?:create|make|build)\s+(?:me\s+)?(?:a\s+)?((?:light|lite|heavy|easy|quick|recovery|mobility|strength|morning|evening|knee|shoulder)[^.!?]*?)\s+plan\b/i)
+  ||(/\b(?:create|make|start|add|build)\s+(?:a\s+|me\s+a\s+)?new\s+plan\b/i.test(n)?[null,`Custom Plan ${S.plans[S.j].length+1}`]:null);
  if(mkM){
-  const nm=mkM[1].trim().replace(/\b(a|an|my|new)\s+/i,'').trim();
+  const rawNm=(mkM[1]||'').trim().replace(/^(?:a|an|my|new)\s+/i,'').trim()||`Custom Plan ${S.plans[S.j].length+1}`;
+  const nm=rawNm.replace(/\b\w/g,c=>c.toUpperCase());
   const exs=lib.filter(e=>(EXALIAS[e.id]&&EXALIAS[e.id].test(qx(q)))||ql.includes(e.n.toLowerCase())).map(e=>e.id);
   const copy=/\bcopy\b/i.test(n)&&!exs.length;
-  const acts=[{op:'create_plan',name:nm.replace(/\b\w/g,c=>c.toUpperCase()),copy,ex:exs}];
+  const acts=[{op:'create_plan',name:nm,copy,ex:exs}];
   const di=dayIdxIn(q);if(di>=0&&/\b(put|assign|schedule|set|for|on)\b/i.test(n))acts.push({op:'assign_day',day:di,plan:nm});
   const res=execSamBatch(acts);return{t:res.msgs.join(' '),acts:res.acts};
  }
@@ -1303,23 +1329,23 @@ function directAction(q){
  const rnM=q.match(/\brename\s+(?:(?:the\s+|my\s+)?(.+?)\s+)?plan\s+to\s+["']?([^"'.!?]+)["']?/i)||q.match(/\brename\s+["']?([^"']+?)["']?\s+to\s+["']?([^"'.!?]+)["']?/i);
  if(rnM){const res=execSamBatch([{op:'rename_plan',plan:rnM[1]&&!/^(this|current|active|my)$/i.test(rnM[1].trim())?rnM[1].trim():undefined,name:rnM[2].trim()}]);if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
  // 3. Delete plan
- if(/\b(delete|remove)\b.*\bplan\b/i.test(n)){
+ if(/\b(delete|remove)\b.*\bplan\b/i.test(n)&&!/\bfrom\s+(?:my|the|this)?\s*plan\b/i.test(n)){
   const p=planIn(q);const res=execSamBatch([{op:'delete_plan',plan:p?p.id:undefined}]);
   if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts};
  }
  // 4. Assign day of week
  const di=dayIdxIn(q);
- if(di>=0&&/\b(set|put|make|assign|schedule|change|switch)\b/i.test(n)){
+ if(di>=0&&/\b(set|put|make|assign|schedule|change|switch)\b/i.test(n)&&!/\b(load|weight|sets?|reps?|mode|theme|goal|reminder)\b/i.test(n)){
   const isRest=/\brest\b/i.test(n),p=isRest?null:planIn(q);
   if(isRest||p){const res=execSamBatch([{op:'assign_day',day:di,plan:isRest?'rest':p.id}]);if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
  }
  // 5. Add exercise(s) to plan
- if(/^\s*(?:please\s+|can you\s+|could you\s+)?(?:add|include|put)\b/i.test(n)&&!/\bplan\s+(?:called|named)\b/i.test(q)){
+ if(/\b(add|include|put)\b/i.test(n)&&!/\b(how|what|should i|can i add|plan\s+(?:called|named)|weight|load|lb|kg|ice|heat)\b/i.test(n)){
   const found=lib.filter(e=>(EXALIAS[e.id]&&EXALIAS[e.id].test(qx(q)))||ql.includes(e.n.toLowerCase()));
   if(found.length){const p=planIn(q);const res=execSamBatch(found.map(f=>({op:'add_ex',ex:f.id,plan:p?p.id:undefined})));if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
  }
  // 6. Remove exercise(s) from plan
- if(/^\s*(?:please\s+|can you\s+|could you\s+)?(?:remove|delete|drop|take off)\b/i.test(n)&&!/\b(weight|load|lb|kg|by\s+\d)\b/i.test(n)){
+ if(/\b(remove|delete|drop|take off|take out)\b/i.test(n)&&!/\b(weight|load|lb|kg|by\s+\d|should i|how)\b/i.test(n)){
   const p=planIn(q)||activePlan(),found=p.ex.filter(e=>(EXALIAS[e.id]&&EXALIAS[e.id].test(qx(q)))||ql.includes(e.n.toLowerCase()));
   if(found.length){const res=execSamBatch(found.map(f=>({op:'remove_ex',ex:f.id,plan:p.id})));if(res.msgs.length)return{t:res.msgs.join(' '),acts:res.acts}}
  }
@@ -1437,7 +1463,7 @@ function coach(){
  $('cmp').onsubmit=e=>{e.preventDefault();const v=$('msgIn').value.trim();if(v&&!CH.busy)ask(v)};
  if(!$('coach').hidden){$('main').scrollTop=1e6;requestAnimationFrame(()=>{if(!$('coach').hidden)$('main').scrollTop=1e6})}
 }
-const clean=t=>t.replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').replace(/^\s*[-•]\s+/gm,'').trim();
+const clean=t=>stripActionNoise(t).replace(/<\|?[a-z_]+\|?>/g,'').replace(/\*\*?|^#+\s*/gm,'').replace(/^\s*[-•]\s+/gm,'').trim();
 const ctxText=()=>{
  const d=D(),r=d.rom,p=d.pain,sched=S.sched[S.j];
  const histDet=S.hist[S.j].slice(0,3).map((_,i)=>sessInfo(i)).filter(Boolean).map(fmtSess).join('\n  ');
@@ -1485,12 +1511,14 @@ async function ask(q){
  const sys=`${sysP()}\n\nLive app state:\n${ctxText()}${notes.length?`\n\nClinic notes for this question:\n${notes.slice(0,2).map(n=>'- '+n.t).join('\n')}`:''}`;
  const finishModel=raw=>{
   const {txt,acts}=parseModelActions(raw);
-  const res=acts.length?execSamBatch(acts):null;
+  let res=acts.length?execSamBatch(acts):null;
+  let da=null;
+  if(!res||!res.changed){da=directAction(q);if(da)res={changed:true,msgs:[da.t],acts:da.acts}}
   const actTx=res&&res.msgs.length?res.msgs.join(' '):'';
   const cleaned=clean(txt);
-  const finalTxt=cleaned&&!bad(cleaned)&&numsOK(cleaned,`${sys}\n${q}\n${actTx}`)?(res&&res.changed&&!cleaned.includes(actTx)?`${cleaned}\n\n${actTx}`:cleaned):actTx;
+  const textOk=cleaned&&!bad(cleaned)&&numsOK(cleaned,`${sys}\n${q}\n${actTx}`);
+  const finalTxt=textOk?(res&&res.changed&&!cleaned.toLowerCase().includes(actTx.toLowerCase())?`${cleaned}\n\n${actTx}`:cleaned):actTx;
   if(finalTxt)return done(finalTxt,res&&res.acts.length?res.acts:null);
-  const da=directAction(q);if(da)return done(da.t,da.acts);
   return done(offline(q));
  };
  if(hasNative()){
@@ -1505,7 +1533,7 @@ async function ask(q){
  LS.set('samGemStarting',String(Date.now()));
  try{
   conv=await GM.eng.createConversation({preface:{messages:[{role:'system',content:sys},...hist]},sessionConfig:{maxOutputTokens:240}});
-  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b&&!out.includes('[[ACT:'))b.textContent=clean(out);if(!$('coach').hidden)$('main').scrollTop=1e6}}
+  for await(const ch of conv.sendMessageStreaming(q)){for(const it of ch.content||[])if(it.type==='text'&&it.text){out+=it.text;const b=bub();if(b&&!/(\[\[|\{\{|\[|\{)\s*act\b|\{\s*"op"/i.test(out))b.textContent=clean(out);if(!$('coach').hidden)$('main').scrollTop=1e6}}
   finishModel(out)}
  catch(e){console.error('Gemma',e);await gmMaybeLost(e);const da=directAction(q);done(da?da.t:offline(q),da?da.acts:null)}
  finally{LS.set('samGemStarting',null);if(conv)try{await conv.delete()}catch(e){}}
