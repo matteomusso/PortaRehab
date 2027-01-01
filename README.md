@@ -26,7 +26,8 @@ The rules the form check uses for each exercise, with sources, are in [docs/form
 
 ## Versions
 
-- **4.04 (current):** codebase cleanup and reliability fixes across sessions, plans, form check, Ask Sam, and eval scripts. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.04)
+- **4.05 (current):** Ask Sam upgraded to Gemma 4 E2B across all devices (including native iOS Swift LiteRT-LM), live plan/schedule/library/session awareness, validated chat actions with Undo, and iOS PortaRehab app icon. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.05)
+- **4.04:** codebase cleanup and reliability fixes across sessions, plans, form check, Ask Sam, and eval scripts. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.04)
 - **4.03:** UI and quality-of-life improvements (responsive desktop layout, redesigned active Session screen, multi-plan weekly schedule, add/remove exercises, multi-unit pairing) and Ask Sam improvements. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.03)
 - **4.02:** Settings tab with Account (Profile, Account, Notifications), Preferences (Units, Language, Theme), and Sharing. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.02)
 - **4.01:** steadier form check camera and spoken cues, cleaner app code, and more reliable on-device Ask Sam on phones. [Release notes](https://github.com/matteomusso/PortaRehab/releases/tag/v4.01)
